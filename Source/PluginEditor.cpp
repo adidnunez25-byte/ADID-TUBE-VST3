@@ -4,56 +4,31 @@
 
 namespace
 {
-    const juce::Colour kFaceplateBase  { 0xffdfdfd4 };
-    const juce::Colour kFaceplateEdge  { 0xffcecec2 };
-    const juce::Colour kBarDark        { 0xff1e1f20 };
-    const juce::Colour kBarBorder      { 0xff2d2f31 };
-    const juce::Colour kInkDark        { 0xff222220 };
-    const juce::Colour kInkMuted       { 0xff5a5a54 };
-    const juce::Colour kIvoryDial      { 0xfff5f0e1 };
-    const juce::Colour kGreenLed       { 0xff4ade7b };
-    const juce::Colour kAmberLed       { 0xffff8a2b };
-    const juce::Colour kRedArc         { 0xffd1432a };
-    const juce::Colour kOffWhite       { 0xffe8e6dc };
+    const juce::Colour kGreenLed { 0xff4ade7b };
+    const juce::Colour kAmberLed { 0xffff8a2b };
+    const juce::Colour kRedArc   { 0xffd94628 };
+    const juce::Colour kOffWhite { 0xffeae8de };
+    const juce::Colour kBarDark  { 0xff1e1f20 };
 
     constexpr int kScaleOptions[] = { 75, 100, 125, 150, 175, 200 };
     constexpr const char* kRatioLabels[] = { "4", "8", "12", "20" };
 
-    void drawScallopedBody (juce::Graphics& g, float cx, float cy, float r, int flutes)
-    {
-        juce::Path p;
-        const int steps = flutes * 6;
-        for (int i = 0; i <= steps; ++i)
-        {
-            const float a = juce::MathConstants<float>::twoPi * (float) i / (float) steps;
-            const float ripple = 0.042f * std::cos ((float) flutes * a);
-            const float rr = r * (0.958f + ripple);
-            const float px = cx + rr * std::cos (a);
-            const float py = cy + rr * std::sin (a);
-            if (i == 0) p.startNewSubPath (px, py);
-            else p.lineTo (px, py);
-        }
-        p.closeSubPath();
-
-        juce::ColourGradient bodyGrad (juce::Colour (0xff3c3e40), cx - r * 0.4f, cy - r * 0.45f,
-                                       juce::Colour (0xff151618), cx + r * 0.5f, cy + r * 0.55f, true);
-        g.setGradientFill (bodyGrad);
-        g.fillPath (p);
-
-        g.setColour (juce::Colour (0xff4d5054).withAlpha (0.55f));
-        g.strokePath (p, juce::PathStrokeType (1.0f));
-    }
+    // Coordenadas medidas directamente sobre Resources/faceplate-base.jpg (1344x756)
+    const juce::Rectangle<float> kVuDialRect  { 1051.0f, 179.0f, 239.0f, 129.0f };
+    const juce::Rectangle<float> kVuBezelRect { 1022.0f, 146.0f, 291.0f, 263.0f };
+    const juce::Point<float>     kOlLedCenter {  254.0f, 276.0f };
+    const juce::Rectangle<float> kModeArea    { 1055.0f, 558.0f, 224.0f,  66.0f };
 }
 
 CenturyKnobLookAndFeel::CenturyKnobLookAndFeel()
 {
-    setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff26282a));
+    setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff232527));
     setColour (juce::ComboBox::textColourId, kOffWhite);
-    setColour (juce::ComboBox::outlineColourId, juce::Colour (0xff3c3f42));
+    setColour (juce::ComboBox::outlineColourId, juce::Colour (0xff3a3d40));
     setColour (juce::ComboBox::arrowColourId, kOffWhite.withAlpha (0.85f));
-    setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1e1f20));
+    setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1d1e1f));
     setColour (juce::PopupMenu::textColourId, kOffWhite);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, juce::Colour (0xff325a3d));
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, juce::Colour (0xff2b5738));
     setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
 }
 
@@ -62,52 +37,49 @@ void CenturyKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
 {
     const float cx = (float) x + (float) width * 0.5f;
     const float cy = (float) y + (float) height * 0.5f;
-    const float r  = juce::jmin ((float) width, (float) height) * 0.405f;
+    const float d  = juce::jmin ((float) width, (float) height) * 0.94f;
+    const float r  = d * 0.5f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
 
-    // Sombra suave realista hacia abajo-derecha (estilo UA Century)
-    for (int i = 3; i >= 1; --i)
+    // Sombra suave 3D hacia abajo-derecha fiel al hardware UA Century
+    for (int i = 4; i >= 1; --i)
     {
         const float off = (float) i * 2.1f;
-        const float sr  = r * (0.98f + (float) i * 0.025f);
-        g.setColour (juce::Colours::black.withAlpha (0.11f));
-        g.fillEllipse (cx - sr + off, cy - sr + off * 1.15f, sr * 2.0f, sr * 2.0f);
+        const float sr  = r * (0.96f + (float) i * 0.02f);
+        g.setColour (juce::Colours::black.withAlpha (0.12f));
+        g.fillEllipse (cx - sr + off * 0.85f, cy - sr + off * 1.15f, sr * 2.0f, sr * 2.0f);
     }
 
-    // Cuerpo estriado negro mate (bakelita)
-    drawScallopedBody (g, cx, cy, r, 12);
-
-    // Aro biselado interno
-    const float midR = r * 0.77f;
-    juce::ColourGradient bevelGrad (juce::Colour (0xff2c2e30), cx - midR * 0.5f, cy - midR * 0.5f,
-                                    juce::Colour (0xff111213), cx + midR * 0.6f, cy + midR * 0.6f, false);
-    g.setGradientFill (bevelGrad);
-    g.fillEllipse (cx - midR, cy - midR, midR * 2.0f, midR * 2.0f);
-    g.setColour (juce::Colour (0xff4f5256).withAlpha (0.65f));
-    g.drawEllipse (cx - midR, cy - midR, midR * 2.0f, midR * 2.0f, 1.0f);
-
-    // Tapa superior satinada
-    const float capR = r * 0.64f;
-    juce::ColourGradient capGrad (juce::Colour (0xff282a2c), cx - capR * 0.35f, cy - capR * 0.4f,
-                                  juce::Colour (0xff18191b), cx + capR * 0.45f, cy + capR * 0.5f, true);
-    g.setGradientFill (capGrad);
-    g.fillEllipse (cx - capR, cy - capR, capR * 2.0f, capR * 2.0f);
-
-    // Línea indicadora blanca nítida
-    juce::Path pointer;
-    pointer.addRoundedRectangle (-1.5f, -r * 0.89f, 3.0f, r * 0.50f, 1.2f);
-    g.setColour (juce::Colour (0xfff4f4f0));
-    g.fillPath (pointer, juce::AffineTransform::rotation (angle).translated (cx, cy));
+    if (knobSprite.isValid())
+    {
+        const float srcW = (float) knobSprite.getWidth();
+        const float srcH = (float) knobSprite.getHeight();
+        const auto xf = juce::AffineTransform::translation (-srcW * 0.5f, -srcH * 0.5f)
+                            .scaled (d / srcW, d / srcH)
+                            .rotated (angle)
+                            .translated (cx, cy);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImageTransformed (knobSprite, xf, false);
+    }
+    else
+    {
+        g.setColour (juce::Colour (0xff1d1e20));
+        g.fillEllipse (cx - r, cy - r, d, d);
+    }
 }
 
 ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+    : AudioProcessorEditor (&p), audioProcessor (p)
 {
-    setLookAndFeel (&knobLAF);
+    baseplateImage = juce::ImageCache::getFromMemory (BinaryData::faceplatebase_jpg,
+                                                      BinaryData::faceplatebase_jpgSize);
+    knobImage      = juce::ImageCache::getFromMemory (BinaryData::knobcentury_png,
+                                                      BinaryData::knobcentury_pngSize);
+    logoImage      = juce::ImageCache::getFromMemory (BinaryData::adidlogodark_png,
+                                                      BinaryData::adidlogodark_pngSize);
 
-    logoImage = juce::ImageCache::getFromMemory (BinaryData::adidlogodark_png,
-                                                 BinaryData::adidlogodark_pngSize);
-    buildNoiseTexture();
+    knobLAF.setKnobSprite (knobImage);
+    setLookAndFeel (&knobLAF);
 
     addAndMakeVisible (contentRoot);
 
@@ -115,8 +87,9 @@ ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcess
     {
         s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-        s.setRotaryParameters (juce::MathConstants<float>::pi * 1.22f,
-                               juce::MathConstants<float>::pi * 2.78f, true);
+        // Rango exacto coincidente con los anillos del faceplate aprobado
+        s.setRotaryParameters (juce::MathConstants<float>::pi * 1.25f,
+                               juce::MathConstants<float>::pi * 2.75f, true);
         s.setDoubleClickReturnValue (true, dblClickVal);
         s.setLookAndFeel (&knobLAF);
         contentRoot.addAndMakeVisible (s);
@@ -132,21 +105,22 @@ ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcess
     for (int i = 0; i < 4; ++i)
     {
         ratioBtns[i].setButtonText (kRatioLabels[i]);
-        ratioBtns[i].setAlpha (0.0f); // Dibujamos los botones con estilo hardware en paint()
+        ratioBtns[i].setAlpha (0.0f);
         ratioBtns[i].onClick = [this, i]
         {
-            if (auto* param = processor.apvts.getParameter ("ratio"))
+            if (auto* param = audioProcessor.apvts.getParameter ("ratio"))
                 param->setValueNotifyingHost (param->convertTo0to1 ((float) i));
-            updateButtonStates();
             repaint();
         };
         contentRoot.addAndMakeVisible (ratioBtns[i]);
     }
 
-    // Escala UI: 75%, 100%, 125%, 150%, 175%, 200%
+    modeHitArea = kModeArea;
+
+    // Selector de escala en la barra superior: 75% .. 200%
     for (int pct : kScaleOptions)
         scaleBox.addItem (juce::String (pct) + "%", pct);
-    scaleBox.setSelectedId (processor.savedScalePercent, juce::dontSendNotification);
+    scaleBox.setSelectedId (audioProcessor.savedScalePercent, juce::dontSendNotification);
     scaleBox.setLookAndFeel (&knobLAF);
     scaleBox.onChange = [this]
     {
@@ -158,38 +132,35 @@ ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcess
     // Bypass (barra inferior izquierda)
     bypassBtn.setClickingTogglesState (true);
     bypassBtn.setAlpha (0.0f);
-    bypassBtn.onClick = [this] { updateButtonStates(); repaint(); };
+    bypassBtn.onClick = [this] { repaint(); };
     addAndMakeVisible (bypassBtn);
 
     // Presets (barra inferior centro)
-    for (int i = 0; i < processor.getNumPrograms(); ++i)
-        presetBox.addItem (processor.getProgramName (i), i + 1);
-    presetBox.setSelectedId (processor.getActivePresetIndex() + 1, juce::dontSendNotification);
+    for (int i = 0; i < audioProcessor.getNumPrograms(); ++i)
+        presetBox.addItem (audioProcessor.getProgramName (i), i + 1);
+    presetBox.setSelectedId (audioProcessor.getActivePresetIndex() + 1, juce::dontSendNotification);
     presetBox.setJustificationType (juce::Justification::centred);
     presetBox.setLookAndFeel (&knobLAF);
     presetBox.onChange = [this]
     {
-        processor.applyPreset (presetBox.getSelectedId() - 1);
-        updateButtonStates();
+        audioProcessor.applyPreset (presetBox.getSelectedId() - 1);
         repaint();
     };
     addAndMakeVisible (presetBox);
 
-    prevPresetBtn.setButtonText ("<");
     prevPresetBtn.setAlpha (0.0f);
     prevPresetBtn.onClick = [this]
     {
-        int next = processor.getActivePresetIndex() - 1;
-        if (next < 0) next = processor.getNumPrograms() - 1;
+        int next = audioProcessor.getActivePresetIndex() - 1;
+        if (next < 0) next = audioProcessor.getNumPrograms() - 1;
         presetBox.setSelectedId (next + 1, juce::sendNotificationSync);
     };
     addAndMakeVisible (prevPresetBtn);
 
-    nextPresetBtn.setButtonText (">");
     nextPresetBtn.setAlpha (0.0f);
     nextPresetBtn.onClick = [this]
     {
-        int next = (processor.getActivePresetIndex() + 1) % processor.getNumPrograms();
+        int next = (audioProcessor.getActivePresetIndex() + 1) % audioProcessor.getNumPrograms();
         presetBox.setSelectedId (next + 1, juce::sendNotificationSync);
     };
     addAndMakeVisible (nextPresetBtn);
@@ -203,22 +174,21 @@ ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcess
     addAndMakeVisible (infoBtn);
 
     // Adjuntos APVTS
-    driveAtt   = std::make_unique<SliderAttachment> (processor.apvts, "drive",   driveKnob);
-    compAtt    = std::make_unique<SliderAttachment> (processor.apvts, "comp",    compKnob);
-    attackAtt  = std::make_unique<SliderAttachment> (processor.apvts, "attack",  attackKnob);
-    releaseAtt = std::make_unique<SliderAttachment> (processor.apvts, "release", releaseKnob);
-    outputAtt  = std::make_unique<SliderAttachment> (processor.apvts, "output",  outputKnob);
-    mixAtt     = std::make_unique<SliderAttachment> (processor.apvts, "mix",     mixKnob);
-    bypassAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, "bypass", bypassBtn);
+    driveAtt   = std::make_unique<SliderAttachment> (audioProcessor.apvts, "drive",   driveKnob);
+    compAtt    = std::make_unique<SliderAttachment> (audioProcessor.apvts, "comp",    compKnob);
+    attackAtt  = std::make_unique<SliderAttachment> (audioProcessor.apvts, "attack",  attackKnob);
+    releaseAtt = std::make_unique<SliderAttachment> (audioProcessor.apvts, "release", releaseKnob);
+    outputAtt  = std::make_unique<SliderAttachment> (audioProcessor.apvts, "output",  outputKnob);
+    mixAtt     = std::make_unique<SliderAttachment> (audioProcessor.apvts, "mix",     mixKnob);
+    bypassAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (audioProcessor.apvts, "bypass", bypassBtn);
 
-    // Redimensionado libre con el mouse manteniendo proporción
+    // Redimensionado libre con el mouse manteniendo proporción 16:9
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio ((double) kBaseW / (double) kBaseH);
-    setResizeLimits (static_cast<int> (kBaseW * 0.70), static_cast<int> (kBaseH * 0.70),
-                     static_cast<int> (kBaseW * 2.20), static_cast<int> (kBaseH * 2.20));
+    setResizeLimits (static_cast<int> (kBaseW * 0.65), static_cast<int> (kBaseH * 0.65),
+                     static_cast<int> (kBaseW * 2.00), static_cast<int> (kBaseH * 2.00));
 
-    updateScale (processor.savedScalePercent);
-    updateButtonStates();
+    updateScale (audioProcessor.savedScalePercent);
     startTimerHz (40);
 }
 
@@ -236,49 +206,32 @@ ADIDTubeAudioProcessorEditor::~ADIDTubeAudioProcessorEditor()
     presetBox.setLookAndFeel (nullptr);
 }
 
-void ADIDTubeAudioProcessorEditor::buildNoiseTexture()
-{
-    grainImage = juce::Image (juce::Image::ARGB, 256, 256, true);
-    juce::Random rng (762026);
-    for (int y = 0; y < 256; ++y)
-    {
-        for (int x = 0; x < 256; ++x)
-        {
-            const int v = rng.nextBool() ? 255 : 0;
-            const juce::uint8 a = static_cast<juce::uint8> (rng.nextInt (9));
-            grainImage.setPixelAt (x, y, juce::Colour::fromRGBA ((juce::uint8) v, (juce::uint8) v, (juce::uint8) v, a));
-        }
-    }
-}
-
 void ADIDTubeAudioProcessorEditor::updateScale (int percent)
 {
     int clamped = 100;
     for (int opt : kScaleOptions)
         if (opt == percent) clamped = opt;
 
-    processor.savedScalePercent = clamped;
+    audioProcessor.savedScalePercent = clamped;
     const float f = (float) clamped / 100.0f;
-    setSize (static_cast<int> (std::lround (kBaseW * f)),
-             static_cast<int> (std::lround (kBaseH * f)));
-}
-
-void ADIDTubeAudioProcessorEditor::updateButtonStates()
-{
-    repaint();
+    // Arranca a 1120x630 para que 100% quepa cómodo en pantallas laptop/1080p
+    const int baseDisplayW = 1120;
+    const int baseDisplayH = 630;
+    setSize (static_cast<int> (std::lround (baseDisplayW * f)),
+             static_cast<int> (std::lround (baseDisplayH * f)));
 }
 
 void ADIDTubeAudioProcessorEditor::timerCallback()
 {
-    const float targetGr   = processor.gainReductionDb.load();
-    const float targetOl   = processor.overloadLevel.load();
-    const float targetGlow = processor.vuGlowLevel.load();
+    const float targetGr   = audioProcessor.gainReductionDb.load();
+    const float targetOl   = audioProcessor.overloadLevel.load();
+    const float targetGlow = audioProcessor.vuGlowLevel.load();
 
-    displayGrDb += (targetGr - displayGrDb) * 0.28f;
+    displayGrDb += (targetGr - displayGrDb) * 0.30f;
     displayOl   += (targetOl - displayOl) * 0.35f;
     displayGlow += (targetGlow - displayGlow) * 0.30f;
 
-    pulsePhase += 0.22f;
+    pulsePhase += 0.24f;
     if (pulsePhase > juce::MathConstants<float>::twoPi)
         pulsePhase -= juce::MathConstants<float>::twoPi;
 
@@ -298,7 +251,7 @@ void ADIDTubeAudioProcessorEditor::savePresetToFile()
         auto file = fc.getResult();
         if (file == juce::File{}) return;
         if (! file.hasFileExtension ("xml")) file = file.withFileExtension ("xml");
-        auto state = processor.apvts.copyState();
+        auto state = audioProcessor.apvts.copyState();
         if (auto xml = state.createXml())
             xml->writeTo (file);
     });
@@ -311,39 +264,39 @@ void ADIDTubeAudioProcessorEditor::resized()
     contentRoot.setBounds (0, 0, kBaseW, kBaseH);
     contentRoot.setTransform (juce::AffineTransform::scale (scale));
 
-    // Perillas grandes (izquierda) - centradas con espacio para logo pequeño arriba de DRIVE
-    driveKnob.setBounds   ( 54, 212, 198, 198);
-    compKnob.setBounds    (272, 212, 198, 198);
+    // Ubicación sub-píxel EXACTA sobre los anillos de faceplate-base.jpg (1344x756)
+    driveKnob.setBounds   ( 65, 283, 190, 190);
+    compKnob.setBounds    (339, 284, 190, 190);
 
-    // Perillas medianas apiladas (centro)
-    attackKnob.setBounds  (504, 134, 146, 146);
-    releaseKnob.setBounds (504, 344, 146, 146);
+    attackKnob.setBounds  (607, 184, 130, 130);
+    releaseKnob.setBounds (606, 430, 130, 130);
 
-    outputKnob.setBounds  (676, 134, 146, 146);
-    mixKnob.setBounds     (676, 344, 146, 146);
+    outputKnob.setBounds  (818, 184, 130, 130);
+    mixKnob.setBounds     (818, 430, 130, 130);
 
-    // Botones RATIO (4 | 8 | 12 | 20) debajo del vúmetro ampliado
-    const int rx = 860, ry = 382, rw = 52, rh = 34, rgap = 6;
+    // 4 botones RATIO (4 | 8 | 12 | 20) alineados sobre el banco físico
+    const int rx = 1048, ry = 474, rw = 58, rh = 42, rgap = 4;
     for (int i = 0; i < 4; ++i)
         ratioBtns[i].setBounds (rx + i * (rw + rgap), ry, rw, rh);
 
-    modeHitArea = { 862.0f, 444.0f, 224.0f, 52.0f };
+    // Controles nativos sobre barras superior e inferior
+    scaleBox.setBounds (juce::roundToInt (1094 * scale), juce::roundToInt (15 * scale),
+                        juce::roundToInt (92 * scale),   juce::roundToInt (32 * scale));
 
-    // Controles nativos escalados sobre las barras superior/inferior
-    scaleBox.setBounds (juce::roundToInt (896 * scale), juce::roundToInt (10 * scale),
-                        juce::roundToInt (78 * scale),  juce::roundToInt (28 * scale));
+    bypassBtn.setBounds     (juce::roundToInt (14 * scale),   juce::roundToInt (694 * scale),
+                             juce::roundToInt (150 * scale),  juce::roundToInt (54 * scale));
+    prevPresetBtn.setBounds (juce::roundToInt (476 * scale),  juce::roundToInt (700 * scale),
+                             juce::roundToInt (42 * scale),   juce::roundToInt (42 * scale));
+    presetBox.setBounds     (juce::roundToInt (520 * scale),  juce::roundToInt (700 * scale),
+                             juce::roundToInt (304 * scale),  juce::roundToInt (42 * scale));
+    nextPresetBtn.setBounds (juce::roundToInt (826 * scale),  juce::roundToInt (700 * scale),
+                             juce::roundToInt (42 * scale),   juce::roundToInt (42 * scale));
+    saveBtn.setBounds       (juce::roundToInt (1232 * scale), juce::roundToInt (700 * scale),
+                             juce::roundToInt (44 * scale),   juce::roundToInt (42 * scale));
+    infoBtn.setBounds       (juce::roundToInt (1280 * scale), juce::roundToInt (700 * scale),
+                             juce::roundToInt (44 * scale),   juce::roundToInt (42 * scale));
 
-    const int by = juce::roundToInt (562 * scale);
-    const int bh = juce::roundToInt (44 * scale);
-    bypassBtn.setBounds     (juce::roundToInt (14 * scale),  by, juce::roundToInt (122 * scale), bh);
-    prevPresetBtn.setBounds (juce::roundToInt (392 * scale), by + juce::roundToInt (6 * scale), juce::roundToInt (32 * scale), bh - juce::roundToInt (12 * scale));
-    presetBox.setBounds     (juce::roundToInt (426 * scale), by + juce::roundToInt (6 * scale), juce::roundToInt (268 * scale), bh - juce::roundToInt (12 * scale));
-    nextPresetBtn.setBounds (juce::roundToInt (696 * scale), by + juce::roundToInt (6 * scale), juce::roundToInt (32 * scale), bh - juce::roundToInt (12 * scale));
-    saveBtn.setBounds       (juce::roundToInt (1016 * scale), by + juce::roundToInt (4 * scale), juce::roundToInt (36 * scale), bh - juce::roundToInt (8 * scale));
-    infoBtn.setBounds       (juce::roundToInt (1058 * scale), by + juce::roundToInt (4 * scale), juce::roundToInt (36 * scale), bh - juce::roundToInt (8 * scale));
-
-    // Actualiza texto del selector si fue redimensionado arrastrando
-    const int pctNow = juce::roundToInt (scale * 100.0f);
+    const int pctNow = juce::roundToInt (((float) getWidth() / 1120.0f) * 100.0f);
     for (int opt : kScaleOptions)
     {
         if (std::abs (pctNow - opt) <= 3 && scaleBox.getSelectedId() != opt)
@@ -351,7 +304,7 @@ void ADIDTubeAudioProcessorEditor::resized()
             inInternalScaleUpdate = true;
             scaleBox.setSelectedId (opt, juce::dontSendNotification);
             inInternalScaleUpdate = false;
-            processor.savedScalePercent = opt;
+            audioProcessor.savedScalePercent = opt;
         }
     }
 }
@@ -370,457 +323,183 @@ void ADIDTubeAudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
 
     if (modeHitArea.contains (pt))
     {
-        auto* p = processor.apvts.getParameter ("mode");
-        if (p != nullptr)
+        if (auto* p = audioProcessor.apvts.getParameter ("mode"))
         {
-            const int cur = static_cast<int> (processor.apvts.getRawParameterValue ("mode")->load());
-            const int next = (cur + 1) % 3;
-            p->setValueNotifyingHost (p->convertTo0to1 ((float) next));
+            const int cur = static_cast<int> (audioProcessor.apvts.getRawParameterValue ("mode")->load());
+            p->setValueNotifyingHost (p->convertTo0to1 ((float) ((cur + 1) % 3)));
             repaint();
         }
     }
-}
-
-void ADIDTubeAudioProcessorEditor::mouseDrag (const juce::MouseEvent&) {}
-
-void ADIDTubeAudioProcessorEditor::drawScrew (juce::Graphics& g, float cx, float cy, float r)
-{
-    g.setColour (juce::Colours::black.withAlpha (0.30f));
-    g.fillEllipse (cx - r + 1.0f, cy - r + 1.5f, r * 2.0f, r * 2.0f);
-
-    juce::ColourGradient grad (juce::Colour (0xffc8c8c0), cx - r * 0.5f, cy - r * 0.5f,
-                               juce::Colour (0xff5c5d5a), cx + r * 0.6f, cy + r * 0.6f, false);
-    g.setGradientFill (grad);
-    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-    g.setColour (juce::Colour (0xff3c3c3a));
-    g.drawEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f, 0.8f);
-
-    // Ranura en cruz
-    g.setColour (juce::Colour (0xff2c2d2c).withAlpha (0.85f));
-    g.drawLine (cx - r * 0.55f, cy + r * 0.25f, cx + r * 0.55f, cy - r * 0.25f, 1.4f);
-    g.drawLine (cx - r * 0.25f, cy - r * 0.55f, cx + r * 0.25f, cy + r * 0.55f, 1.4f);
 }
 
 void ADIDTubeAudioProcessorEditor::drawLed (juce::Graphics& g, float cx, float cy, float r,
                                             juce::Colour base, float brightness)
 {
     const float b = juce::jlimit (0.0f, 1.0f, brightness);
-    if (b > 0.05f)
+    if (b > 0.04f)
     {
         g.setColour (base.withAlpha (0.28f * b));
-        g.fillEllipse (cx - r * 2.1f, cy - r * 2.1f, r * 4.2f, r * 4.2f);
-        g.setColour (base.withAlpha (0.50f * b));
-        g.fillEllipse (cx - r * 1.35f, cy - r * 1.35f, r * 2.7f, r * 2.7f);
+        g.fillEllipse (cx - r * 2.4f, cy - r * 2.4f, r * 4.8f, r * 4.8f);
+        g.setColour (base.withAlpha (0.55f * b));
+        g.fillEllipse (cx - r * 1.4f, cy - r * 1.4f, r * 2.8f, r * 2.8f);
     }
 
-    g.setColour (juce::Colour (0xff242422));
-    g.fillEllipse (cx - r - 1.2f, cy - r - 1.2f, (r + 1.2f) * 2.0f, (r + 1.2f) * 2.0f);
+    g.setColour (juce::Colour (0xff1a1a18));
+    g.fillEllipse (cx - r - 1.0f, cy - r - 1.0f, (r + 1.0f) * 2.0f, (r + 1.0f) * 2.0f);
 
-    const auto lit = base.darker (0.65f * (1.0f - b)).brighter (0.45f * b);
+    const auto lit = base.darker (0.70f * (1.0f - b)).brighter (0.45f * b);
     g.setColour (lit);
     g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
 
-    g.setColour (juce::Colours::white.withAlpha (0.25f + 0.45f * b));
-    g.fillEllipse (cx - r * 0.45f, cy - r * 0.50f, r * 0.55f, r * 0.40f);
+    g.setColour (juce::Colours::white.withAlpha (0.22f + 0.50f * b));
+    g.fillEllipse (cx - r * 0.42f, cy - r * 0.48f, r * 0.52f, r * 0.36f);
 }
 
-void ADIDTubeAudioProcessorEditor::drawKnobScale (juce::Graphics& g, juce::Rectangle<float> area,
-                                                  const juce::String& label, const juce::StringArray& marks,
-                                                  bool isLarge, bool showUnitMs)
+void ADIDTubeAudioProcessorEditor::drawDynamicVU (juce::Graphics& g)
 {
-    const float cx = area.getCentreX();
-    const float cy = area.getCentreY();
-    const float r  = area.getWidth() * 0.42f;
-    const float startA = juce::MathConstants<float>::pi * 1.22f;
-    const float endA   = juce::MathConstants<float>::pi * 2.78f;
-
-    // Marcas radiales finas estilo Century
-    const int numTicks = isLarge ? 30 : 20;
-    for (int i = 0; i <= numTicks; ++i)
-    {
-        const float t = (float) i / (float) numTicks;
-        const float a = startA + t * (endA - startA);
-        const bool major = (i % (isLarge ? 6 : 4) == 0);
-        const float rIn  = r * (isLarge ? 1.03f : 1.05f);
-        const float rOut = r * (major ? (isLarge ? 1.15f : 1.18f) : (isLarge ? 1.10f : 1.13f));
-        g.setColour (kInkDark.withAlpha (major ? 0.90f : 0.62f));
-        g.drawLine (cx + rIn * std::sin (a), cy - rIn * std::cos (a),
-                    cx + rOut * std::sin (a), cy - rOut * std::cos (a),
-                    major ? 1.4f : 0.95f);
-    }
-
-    // Números alrededor de la perilla
-    g.setFont (juce::FontOptions (isLarge ? 13.5f : 11.5f, juce::Font::plain));
-    g.setColour (kInkDark);
-    const int nMarks = marks.size();
-    for (int i = 0; i < nMarks; ++i)
-    {
-        const float t = (nMarks > 1) ? (float) i / (float) (nMarks - 1) : 0.5f;
-        const float a = startA + t * (endA - startA);
-        const float nr = r * (isLarge ? 1.28f : 1.33f);
-        const float tx = cx + nr * std::sin (a);
-        const float ty = cy - nr * std::cos (a);
-        g.drawText (marks[i], static_cast<int> (tx - 24), static_cast<int> (ty - 8), 48, 16,
-                    juce::Justification::centred, false);
-    }
-
-    if (showUnitMs)
-    {
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.setColour (kInkMuted);
-        g.drawText ("ms", static_cast<int> (cx - 18), static_cast<int> (cy + r * 1.12f), 36, 14,
-                    juce::Justification::centred, false);
-    }
-
-    // Etiqueta principal inferior
-    g.setFont (juce::FontOptions (isLarge ? 15.5f : 13.5f, juce::Font::bold));
-    g.setColour (kInkDark);
-    g.drawText (label, static_cast<int> (cx - 75),
-                static_cast<int> (area.getBottom() + (isLarge ? 4 : 8)),
-                150, 20, juce::Justification::centred, false);
-}
-
-void ADIDTubeAudioProcessorEditor::drawVUMeter (juce::Graphics& g, juce::Rectangle<float> frame)
-{
-    // Sombra suave del bisel
-    g.setColour (juce::Colours::black.withAlpha (0.28f));
-    g.fillRoundedRectangle (frame.translated (4.0f, 5.0f), 8.0f);
-
-    // Marco carbón mate
-    juce::ColourGradient bezelGrad (juce::Colour (0xff2c2e30), frame.getX(), frame.getY(),
-                                    juce::Colour (0xff151618), frame.getX(), frame.getBottom(), false);
-    g.setGradientFill (bezelGrad);
-    g.fillRoundedRectangle (frame, 8.0f);
-    g.setColour (juce::Colour (0xff404346));
-    g.drawRoundedRectangle (frame.reduced (0.5f), 8.0f, 1.0f);
-
-    // Ventana iluminada marfil ampliada
-    const auto dial = frame.reduced (14.0f, 14.0f).withTrimmedBottom (26.0f);
     const float glow = displayGlow;
-    const float shimmer = 0.5f + 0.5f * std::sin (pulsePhase * 2.1f);
-    const float dynamicGlow = juce::jlimit (0.0f, 1.0f, glow * (0.78f + 0.22f * shimmer));
+    const float shimmer = 0.5f + 0.5f * std::sin (pulsePhase * 2.2f);
+    const float dynamicGlow = juce::jlimit (0.0f, 1.0f, glow * (0.75f + 0.25f * shimmer));
 
-    // Fondo marfil con calidez dinámica según movimiento del vúmetro
-    const auto dialTop = kIvoryDial.interpolatedWith (juce::Colour (0xffffe2a8), dynamicGlow * 0.45f);
-    const auto dialBot = kIvoryDial.darker (0.06f).interpolatedWith (juce::Colour (0xffffd085), dynamicGlow * 0.30f);
-    juce::ColourGradient dialGrad (dialTop, dial.getCentreX(), dial.getY(),
-                                   dialBot, dial.getCentreX(), dial.getBottom(), false);
-    g.setGradientFill (dialGrad);
-    g.fillRoundedRectangle (dial, 3.0f);
-
-    // Resplandor ámbar/cálido en la parte superior del visor al comprimir
-    if (dynamicGlow > 0.04f)
-    {
-        juce::ColourGradient lamp (juce::Colour (0xffffc66b).withAlpha (0.42f * dynamicGlow),
-                                   dial.getCentreX(), dial.getY(),
-                                   juce::Colours::transparentBlack,
-                                   dial.getCentreX(), dial.getBottom(), false);
-        g.setGradientFill (lamp);
-        g.fillRoundedRectangle (dial, 3.0f);
-    }
-
-    // Sombra interior del vidrio
-    g.setColour (juce::Colours::black.withAlpha (0.18f));
-    g.drawRoundedRectangle (dial, 3.0f, 2.0f);
-
-    // Escala de arco (0 a -20 dB)
-    const float pivX = dial.getCentreX();
-    const float pivY = dial.getBottom() + 42.0f;
-    const float arcR = dial.getHeight() + 14.0f;
-    const float a0   = -0.64f; // izquierda = 0 dB
-    const float aMax =  0.64f; // derecha = -20 dB
-
-    // Arco principal negro
-    juce::Path arcMain;
-    arcMain.addCentredArc (pivX, pivY, arcR, arcR, 0.0f, a0, a0 + (aMax - a0) * 0.60f, true);
-    g.setColour (kInkDark);
-    g.strokePath (arcMain, juce::PathStrokeType (1.7f));
-
-    // Arco rojo de sobrecarga (-12 a -20 dB)
-    juce::Path arcRed;
-    arcRed.addCentredArc (pivX, pivY, arcR, arcR, 0.0f, a0 + (aMax - a0) * 0.60f, aMax, true);
-    g.setColour (kRedArc);
-    g.strokePath (arcRed, juce::PathStrokeType (3.8f));
-
-    // Marcas y números de la escala GR
-    g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-    for (int db = 0; db <= 20; ++db)
-    {
-        const float t = (float) db / 20.0f;
-        const float a = a0 + t * (aMax - a0);
-        const bool major = (db % 4 == 0);
-        const float r1 = arcR - (major ? 8.0f : 4.0f);
-        const float r2 = arcR + (major ? 4.0f : 1.0f);
-        g.setColour (db >= 12 ? kRedArc : kInkDark);
-        g.drawLine (pivX + r1 * std::sin (a), pivY - r1 * std::cos (a),
-                    pivX + r2 * std::sin (a), pivY - r2 * std::cos (a),
-                    major ? 1.6f : 0.9f);
-
-        if (major)
-        {
-            const float nr = arcR + 17.0f;
-            const juce::String txt = (db == 0) ? "0" : ("-" + juce::String (db));
-            g.drawText (txt, static_cast<int> (pivX + nr * std::sin (a) - 18),
-                        static_cast<int> (pivY - nr * std::cos (a) - 8), 36, 16,
-                        juce::Justification::centred, false);
-        }
-    }
-
-    // Textos GR y dB
-    g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
-    g.setColour (kInkDark);
-    g.drawText ("GR", static_cast<int> (dial.getX() + 10), static_cast<int> (dial.getBottom() - 24), 40, 18,
-                juce::Justification::left, false);
-    g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-    g.drawText ("dB", static_cast<int> (dial.getRight() - 48), static_cast<int> (dial.getBottom() - 24), 38, 18,
-                juce::Justification::right, false);
-
-    // Aguja del vúmetro (recortada dentro del cristal)
+    // Resplandor ámbar cálido dinámico dentro del cristal marfil al comprimir
     {
         juce::Graphics::ScopedSaveState clipState (g);
-        g.reduceClipRegion (dial.toNearestInt());
+        g.reduceClipRegion (kVuDialRect.reduced (2.0f).toNearestInt());
 
+        if (dynamicGlow > 0.03f)
+        {
+            juce::ColourGradient lamp (juce::Colour (0xffffbe5c).withAlpha (0.36f * dynamicGlow),
+                                       kVuDialRect.getCentreX(), kVuDialRect.getY(),
+                                       juce::Colour (0xffffd285).withAlpha (0.06f * dynamicGlow),
+                                       kVuDialRect.getCentreX(), kVuDialRect.getBottom(), false);
+            g.setGradientFill (lamp);
+            g.fillRect (kVuDialRect);
+        }
+
+        // Aguja animada real recortada dentro del cristal (CERO desbordamiento)
+        const float pivX = kVuDialRect.getCentreX();
+        const float pivY = kVuDialRect.getBottom() + 48.0f;
+        const float needleLen = kVuDialRect.getHeight() + 26.0f;
+        const float a0   = -0.62f; // 0 dB
+        const float aMax =  0.62f; // -20 dB
         const float grNorm = juce::jlimit (0.0f, 1.0f, displayGrDb / 20.0f);
         const float nAngle = a0 + grNorm * (aMax - a0);
-        const float nx = pivX + (arcR + 8.0f) * std::sin (nAngle);
-        const float ny = pivY - (arcR + 8.0f) * std::cos (nAngle);
 
-        // Sombra de aguja
+        const float nx = pivX + needleLen * std::sin (nAngle);
+        const float ny = pivY - needleLen * std::cos (nAngle);
+
         g.setColour (juce::Colours::black.withAlpha (0.20f));
-        g.drawLine (pivX + 2.0f, pivY + 2.0f, nx + 2.0f, ny + 2.0f, 2.2f);
-        // Aguja oscura nítida
-        g.setColour (juce::Colour (0xff1a1a18));
+        g.drawLine (pivX + 2.0f, pivY + 2.0f, nx + 2.0f, ny + 2.0f, 2.4f);
+        g.setColour (juce::Colour (0xff191917));
         g.drawLine (pivX, pivY, nx, ny, 2.0f);
     }
 
-    // Tira de 9 LEDs dinámicos parpadeantes sincronizados al vúmetro
+    // Tira sutil de 9 LEDs dinámicos parpadeantes sobre la franja negra inferior del bisel
     const int numLeds = 9;
-    const float ledSpacing = 14.0f;
-    const float startX = frame.getCentreX() - (numLeds - 1) * 0.5f * ledSpacing;
-    const float ledY = dial.getBottom() + 19.0f;
+    const float spacing = 18.0f;
+    const float startX = kVuBezelRect.getCentreX() - (numLeds - 1) * 0.5f * spacing;
+    const float ledY = 334.0f;
     for (int i = 0; i < numLeds; ++i)
     {
         const float thresh = (float) (i + 1) / (float) numLeds;
         const float grNorm = juce::jlimit (0.0f, 1.0f, displayGrDb / 16.0f);
         const float amt = juce::jlimit (0.0f, 1.0f, (grNorm - (thresh - 0.14f)) / 0.18f);
-        const float pulse = amt * (0.78f + 0.22f * std::sin (pulsePhase * 2.5f + i * 0.4f));
+        const float pulse = amt * (0.76f + 0.24f * std::sin (pulsePhase * 2.6f + i * 0.45f));
         const juce::Colour c = (i < 5) ? kGreenLed : (i < 7 ? kAmberLed : kRedArc);
-        drawLed (g, startX + i * ledSpacing, ledY, 3.2f, c, pulse);
+        drawLed (g, startX + i * spacing, ledY, 3.3f, c, pulse);
     }
 }
 
-void ADIDTubeAudioProcessorEditor::drawModeToggle (juce::Graphics& g, juce::Rectangle<float> area)
+void ADIDTubeAudioProcessorEditor::drawDynamicRatioButtons (juce::Graphics& g)
 {
-    const int modeIdx = juce::jlimit (0, 2, static_cast<int> (processor.apvts.getRawParameterValue ("mode")->load()));
-    const float cx = area.getCentreX();
-    const float slotW = 60.0f;
-    const float slotH = 18.0f;
-    const juce::Rectangle<float> slot (cx - slotW * 0.5f, area.getCentreY() - slotH * 0.5f + 4.0f, slotW, slotH);
+    const int activeRatio = juce::jlimit (0, 3, static_cast<int> (audioProcessor.apvts.getRawParameterValue ("ratio")->load()));
+    const int rx = 1048, ry = 474, rw = 58, rh = 42, rgap = 4;
 
-    // Ranura oscura
-    g.setColour (juce::Colour (0xff191a1b));
-    g.fillRoundedRectangle (slot, 9.0f);
-    g.setColour (juce::Colour (0xff484a4d));
-    g.drawRoundedRectangle (slot, 9.0f, 1.0f);
-
-    // Posición de la palanca metálica (ACORD=izq, VOZ=centro, INST=der)
-    const float hx = slot.getX() + 13.0f + modeIdx * 17.0f;
-    const float hy = slot.getCentreY();
-
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.fillEllipse (hx - 8.5f, hy - 7.5f, 19.0f, 19.0f);
-
-    juce::ColourGradient chrome (juce::Colour (0xfff4f4f2), hx - 6.0f, hy - 6.0f,
-                                 juce::Colour (0xff5c5f64), hx + 7.0f, hy + 7.0f, false);
-    g.setGradientFill (chrome);
-    g.fillEllipse (hx - 9.0f, hy - 9.0f, 18.0f, 18.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.55f));
-    g.fillEllipse (hx - 4.0f, hy - 5.0f, 6.0f, 4.0f);
-
-    // Etiquetas
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-    g.setColour (modeIdx == 0 ? kInkDark : kInkMuted);
-    g.drawText ("ACORD", static_cast<int> (slot.getX() - 62), static_cast<int> (hy - 8), 54, 16,
-                juce::Justification::right, false);
-
-    g.setColour (modeIdx == 1 ? kInkDark : kInkMuted);
-    g.drawText ("VOZ", static_cast<int> (cx - 24), static_cast<int> (slot.getY() - 20), 48, 15,
-                juce::Justification::centred, false);
-
-    g.setColour (modeIdx == 2 ? kInkDark : kInkMuted);
-    g.drawText ("INST", static_cast<int> (slot.getRight() + 8), static_cast<int> (hy - 8), 48, 16,
-                juce::Justification::left, false);
-}
-
-void ADIDTubeAudioProcessorEditor::drawFaceplate (juce::Graphics& g)
-{
-    const juce::Rectangle<float> panel (0.0f, 48.0f, (float) kBaseW, 514.0f);
-
-    // Degradado mate cálido estilo WESTCOMP
-    juce::ColourGradient bg (juce::Colour (0xffe5e4d9), panel.getCentreX(), panel.getY(),
-                             kFaceplateEdge, panel.getCentreX(), panel.getBottom(), false);
-    g.setGradientFill (bg);
-    g.fillRect (panel);
-
-    // Textura sutil de metal mate
-    if (grainImage.isValid())
-    {
-        g.setTiledImageFill (grainImage, 0, 0, 1.0f);
-        g.fillRect (panel);
-    }
-
-    // Líneas sutiles de división superior e inferior
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
-    g.drawLine (0.0f, 48.5f, (float) kBaseW, 48.5f, 1.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.20f));
-    g.drawLine (0.0f, 561.5f, (float) kBaseW, 561.5f, 1.0f);
-
-    // 4 tornillos en las esquinas
-    drawScrew (g, 28.0f, 76.0f, 8.5f);
-    drawScrew (g, kBaseW - 28.0f, 76.0f, 8.5f);
-    drawScrew (g, 28.0f, 534.0f, 8.5f);
-    drawScrew (g, kBaseW - 28.0f, 534.0f, 8.5f);
-
-    // Logo ADID pequeño (mitad del tamaño anterior), carbón mate, centrado exactamente sobre DRIVE
-    if (logoImage.isValid())
-    {
-        const float lw = 68.0f;
-        const float lh = lw * (float) logoImage.getHeight() / (float) logoImage.getWidth();
-        const float lx = 153.0f - lw * 0.5f; // centro de driveKnob (54 + 198/2 = 153)
-        const float ly = 110.0f;
-        g.setOpacity (0.94f);
-        g.drawImageWithin (logoImage, static_cast<int> (lx), static_cast<int> (ly),
-                           static_cast<int> (lw), static_cast<int> (lh),
-                           juce::RectanglePlacement::centred);
-        g.setOpacity (1.0f);
-    }
-
-    // Escalas y etiquetas de las 6 perillas
-    drawKnobScale (g, {  54.0f, 212.0f, 198.0f, 198.0f }, "DRIVE",   { "0", "2", "4", "6", "8", "10" }, true);
-    drawKnobScale (g, { 272.0f, 212.0f, 198.0f, 198.0f }, "COMP",    { "0", "2", "4", "6", "8", "10" }, true);
-
-    drawKnobScale (g, { 504.0f, 134.0f, 146.0f, 146.0f }, "ATTACK",  { "1", "18", "34", "51", "67", "100" }, false, true);
-    drawKnobScale (g, { 504.0f, 344.0f, 146.0f, 146.0f }, "RELEASE", { "10", "92", "173", "255", "337", "500" }, false, true);
-
-    drawKnobScale (g, { 676.0f, 134.0f, 146.0f, 146.0f }, "OUTPUT",  { juce::String::fromUTF8 ("\xe2\x88\x9e"), "", "", "0 dB", "", "+12" }, false);
-    drawKnobScale (g, { 676.0f, 344.0f, 146.0f, 146.0f }, "MIX",     { "DRY", "", "", "", "", "WET" }, false);
-
-    // LED ámbar OL junto a DRIVE (brilla con la saturación de tubo)
-    drawLed (g, 224.0f, 214.0f, 5.2f, kAmberLed, displayOl);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-    g.setColour (kInkDark);
-    g.drawText ("OL", 234, 206, 26, 16, juce::Justification::left, false);
-
-    // Vúmetro ampliado GR dB (protagonista arriba a la derecha)
-    drawVUMeter (g, { 854.0f, 92.0f, 236.0f, 240.0f });
-
-    // Título RATIO con líneas laterales
-    g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-    g.setColour (kInkDark);
-    g.drawText ("RATIO", 936, 354, 72, 18, juce::Justification::centred, false);
-    g.setColour (kInkDark.withAlpha (0.45f));
-    g.drawLine (860.0f, 363.0f, 934.0f, 363.0f, 1.0f);
-    g.drawLine (1010.0f, 363.0f, 1086.0f, 363.0f, 1.0f);
-
-    // 4 botones RATIO (4 | 8 | 12 | 20)
-    const int activeRatio = juce::jlimit (0, 3, static_cast<int> (processor.apvts.getRawParameterValue ("ratio")->load()));
-    const int rx = 860, ry = 382, rw = 52, rh = 34, rgap = 6;
     for (int i = 0; i < 4; ++i)
     {
         const juce::Rectangle<float> br ((float) (rx + i * (rw + rgap)), (float) ry, (float) rw, (float) rh);
         const bool on = (i == activeRatio);
 
-        g.setColour (on ? juce::Colour (0xff1a2b20) : juce::Colour (0xff26282a));
-        g.fillRoundedRectangle (br, 4.0f);
-        g.setColour (on ? kGreenLed : juce::Colour (0xff44474a));
-        g.drawRoundedRectangle (br.reduced (0.5f), 4.0f, on ? 1.8f : 1.0f);
+        // Cubre limpiamente el estado anterior impreso en la imagen base
+        g.setColour (on ? juce::Colour (0xff1a2b20) : juce::Colour (0xff242628));
+        g.fillRoundedRectangle (br.reduced (1.5f), 4.0f);
 
-        g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
+        g.setColour (on ? kGreenLed : juce::Colour (0xff3c3f42));
+        g.drawRoundedRectangle (br.reduced (1.5f), 4.0f, on ? 2.0f : 1.0f);
+
+        if (on)
+        {
+            g.setColour (kGreenLed.withAlpha (0.20f));
+            g.drawRoundedRectangle (br, 5.0f, 3.0f);
+        }
+
+        g.setFont (juce::FontOptions (16.5f, juce::Font::bold));
         g.setColour (on ? kGreenLed : kOffWhite.withAlpha (0.85f));
         g.drawText (kRatioLabels[i], br.toNearestInt(), juce::Justification::centred, false);
     }
-
-    // Palanca ACORD / VOZ / INST
-    drawModeToggle (g, modeHitArea);
 }
 
-void ADIDTubeAudioProcessorEditor::drawTopBar (juce::Graphics& g)
+void ADIDTubeAudioProcessorEditor::drawDynamicModeToggle (juce::Graphics& g)
 {
+    const int modeIdx = juce::jlimit (0, 2, static_cast<int> (audioProcessor.apvts.getRawParameterValue ("mode")->load()));
+    if (modeIdx == 0) return; // En ACORD se muestra exactamente la palanca metálica real de la imagen base
+
+    // Para VOZ y INST reposicionamos la palanca metálica fotorrealista limpiamente
+    const float slotCx = 1167.0f;
+    const float slotCy = 594.0f;
+    const juce::Rectangle<float> slot (slotCx - 35.0f, slotCy - 12.0f, 70.0f, 24.0f);
+
+    g.setColour (juce::Colour (0xff1b1c1e));
+    g.fillRoundedRectangle (slot, 12.0f);
+    g.setColour (juce::Colour (0xff484a4d));
+    g.drawRoundedRectangle (slot, 12.0f, 1.2f);
+
+    const float hx = (modeIdx == 1) ? slotCx : (slotCx + 18.0f);
+    const float hy = slotCy;
+
+    g.setColour (juce::Colours::black.withAlpha (0.40f));
+    g.fillEllipse (hx - 10.0f, hy - 8.5f, 22.0f, 22.0f);
+    juce::ColourGradient chrome (juce::Colour (0xfff6f6f4), hx - 7.0f, hy - 7.0f,
+                                 juce::Colour (0xff56595e), hx + 8.0f, hy + 8.0f, false);
+    g.setGradientFill (chrome);
+    g.fillEllipse (hx - 10.5f, hy - 10.5f, 21.0f, 21.0f);
+    g.setColour (juce::Colours::white.withAlpha (0.60f));
+    g.fillEllipse (hx - 5.0f, hy - 6.0f, 7.0f, 4.5f);
+}
+
+void ADIDTubeAudioProcessorEditor::drawDynamicTopBar (juce::Graphics& g)
+{
+    // Cubre el texto estático "GR 0.0 dB" para dibujar lectura en vivo
     g.setColour (kBarDark);
-    g.fillRect (0, 0, kBaseW, 48);
-    g.setColour (kBarBorder);
-    g.drawLine (0.0f, 47.5f, (float) kBaseW, 47.5f, 1.0f);
+    g.fillRect (1198, 12, 134, 40);
 
-    g.setFont (juce::FontOptions (19.0f, juce::Font::bold));
-    g.setColour (kOffWhite);
-    g.drawText ("ADID TUBE", 22, 11, 130, 26, juce::Justification::left, false);
-
-    g.setFont (juce::FontOptions (13.5f, juce::Font::plain));
-    g.setColour (kOffWhite.withAlpha (0.55f));
-    g.drawText ("TUBE COMPRESSOR", 142, 13, 180, 22, juce::Justification::left, false);
-
-    // Lectura digital en vivo GR
-    g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (18.0f, juce::Font::bold));
     g.setColour (kOffWhite.withAlpha (0.65f));
-    g.drawText ("GR", 988, 12, 32, 24, juce::Justification::right, false);
+    g.drawText ("GR", 1196, 16, 40, 30, juce::Justification::right, false);
 
-    g.setColour (displayGrDb > 0.2f ? kGreenLed : kOffWhite.withAlpha (0.85f));
-    g.drawText (juce::String (displayGrDb, 1) + " dB", 1024, 12, 74, 24, juce::Justification::right, false);
+    g.setColour (displayGrDb > 0.2f ? kGreenLed : kOffWhite.withAlpha (0.88f));
+    g.drawText (juce::String (displayGrDb, 1) + " dB", 1238, 16, 88, 30, juce::Justification::right, false);
 }
 
-void ADIDTubeAudioProcessorEditor::drawBottomBar (juce::Graphics& g)
+void ADIDTubeAudioProcessorEditor::drawDynamicBottomBar (juce::Graphics& g)
 {
-    g.setColour (kBarDark);
-    g.fillRect (0, 562, kBaseW, 48);
-    g.setColour (kBarBorder);
-    g.drawLine (0.0f, 562.5f, (float) kBaseW, 562.5f, 1.0f);
-
-    const bool isBypassed = processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f;
-    const auto pwrCol = isBypassed ? kOffWhite.withAlpha (0.40f) : kGreenLed;
-
-    // Icono power + texto BYPASS
-    const float pcx = 30.0f, pcy = 586.0f, pr = 9.0f;
-    if (! isBypassed)
+    const bool isBypassed = audioProcessor.apvts.getRawParameterValue ("bypass")->load() > 0.5f;
+    if (isBypassed)
     {
-        g.setColour (kGreenLed.withAlpha (0.20f));
-        g.fillEllipse (pcx - 15.0f, pcy - 15.0f, 30.0f, 30.0f);
-    }
-    juce::Path arc;
-    arc.addCentredArc (pcx, pcy, pr, pr, 0.0f, 0.55f, juce::MathConstants<float>::twoPi - 0.55f, true);
-    g.setColour (pwrCol);
-    g.strokePath (arc, juce::PathStrokeType (2.0f));
-    g.drawLine (pcx, pcy - pr - 2.0f, pcx, pcy - 1.0f, 2.0f);
+        // Cubre el botón verde para mostrar estado BYPASS activo (ámbar)
+        g.setColour (kBarDark);
+        g.fillRect (12, 694, 152, 54);
 
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.setColour (isBypassed ? kAmberLed : kOffWhite.withAlpha (0.85f));
-    g.drawText (isBypassed ? "BYPASS ON" : "BYPASS", 48, 574, 92, 24, juce::Justification::left, false);
+        const float pcx = 39.0f, pcy = 721.0f, pr = 10.5f;
+        juce::Path arc;
+        arc.addCentredArc (pcx, pcy, pr, pr, 0.0f, 0.55f, juce::MathConstants<float>::twoPi - 0.55f, true);
+        g.setColour (kAmberLed);
+        g.strokePath (arc, juce::PathStrokeType (2.4f));
+        g.drawLine (pcx, pcy - pr - 2.0f, pcx, pcy - 1.0f, 2.4f);
 
-    // Flechas < > de preset
-    g.setColour (juce::Colour (0xff2b2d30));
-    g.fillRoundedRectangle (392.0f, 568.0f, 32.0f, 32.0f, 3.0f);
-    g.fillRoundedRectangle (696.0f, 568.0f, 32.0f, 32.0f, 3.0f);
-    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-    g.setColour (kOffWhite.withAlpha (0.80f));
-    g.drawText ("<", 392, 568, 32, 32, juce::Justification::centred, false);
-    g.drawText (">", 696, 568, 32, 32, juce::Justification::centred, false);
-
-    // Icono Save (disquete minimalista)
-    g.setColour (kOffWhite.withAlpha (0.72f));
-    g.drawRoundedRectangle (1024.0f, 576.0f, 18.0f, 18.0f, 2.0f, 1.5f);
-    g.drawRect (1028.0f, 576.0f, 10.0f, 6.0f, 1.2f);
-    g.drawRect (1029.0f, 586.0f, 8.0f, 8.0f, 1.2f);
-
-    // Icono Info (i)
-    g.drawEllipse (1064.0f, 576.0f, 18.0f, 18.0f, 1.5f);
-    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-    g.drawText ("i", 1064, 576, 18, 18, juce::Justification::centred, false);
-
-    // Agarre diagonal para redimensionar
-    g.setColour (kOffWhite.withAlpha (0.35f));
-    for (int i = 0; i < 3; ++i)
-    {
-        const float off = (float) i * 4.5f;
-        g.drawLine (kBaseW - 14.0f + off, 606.0f, kBaseW - 3.0f, 595.0f + off, 1.2f);
+        g.setFont (juce::FontOptions (15.5f, juce::Font::bold));
+        g.setColour (kAmberLed);
+        g.drawText ("BYPASS ON", 60, 706, 108, 30, juce::Justification::left, false);
     }
 }
 
@@ -829,24 +508,24 @@ void ADIDTubeAudioProcessorEditor::drawInfoOverlay (juce::Graphics& g)
     g.setColour (juce::Colours::black.withAlpha (0.72f));
     g.fillRect (0, 0, kBaseW, kBaseH);
 
-    const juce::Rectangle<float> card (330.0f, 175.0f, 460.0f, 250.0f);
+    const juce::Rectangle<float> card (422.0f, 230.0f, 500.0f, 290.0f);
     g.setColour (juce::Colour (0xff1e1f20));
-    g.fillRoundedRectangle (card, 10.0f);
-    g.setColour (kGreenLed.withAlpha (0.7f));
-    g.drawRoundedRectangle (card, 10.0f, 1.5f);
+    g.fillRoundedRectangle (card, 12.0f);
+    g.setColour (kGreenLed.withAlpha (0.75f));
+    g.drawRoundedRectangle (card, 12.0f, 1.8f);
 
-    g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (25.0f, juce::Font::bold));
     g.setColour (kOffWhite);
-    g.drawText ("ADID TUBE v1.0", 350, 204, 420, 32, juce::Justification::centred, false);
+    g.drawText ("ADID TUBE v2.0", 442, 268, 460, 36, juce::Justification::centred, false);
 
-    g.setFont (juce::FontOptions (14.0f, juce::Font::plain));
-    g.setColour (kOffWhite.withAlpha (0.85f));
+    g.setFont (juce::FontOptions (16.0f, juce::Font::plain));
+    g.setColour (kOffWhite.withAlpha (0.86f));
     g.drawFittedText (
         juce::String::fromUTF8 ("Compresor de tubo Clase A con sobremuestreo 4x.\n"
                                 "Dise" "\xc3\xb1" "ado especialmente para acorde" "\xc3\xb3" "n t" "\xc3\xad" "pico, voces e instrumentos.\n\n"
                                 "Adid N" "\xc3\xba" "\xc3\xb1" "ez Custom DSP\n"
                                 "(Haz clic en cualquier lugar para cerrar)"),
-        360, 256, 400, 130, juce::Justification::centred, 6);
+        452, 326, 440, 146, juce::Justification::centred, 6);
 }
 
 void ADIDTubeAudioProcessorEditor::paint (juce::Graphics& g)
@@ -855,10 +534,40 @@ void ADIDTubeAudioProcessorEditor::paint (juce::Graphics& g)
     juce::Graphics::ScopedSaveState ss (g);
     g.addTransform (juce::AffineTransform::scale (scale));
 
-    drawFaceplate (g);
-    drawTopBar (g);
-    drawBottomBar (g);
+    // Panel base fotorrealista oficial (1344x756)
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    if (baseplateImage.isValid())
+        g.drawImageWithin (baseplateImage, 0, 0, kBaseW, kBaseH, juce::RectanglePlacement::stretchToFit);
 
-    if (showInfo)
-        drawInfoOverlay (g);
+    // Logo ADID oficial en carbón mate, PEQUEÑO (mitad del tamaño anterior), centrado sobre DRIVE
+    if (logoImage.isValid())
+    {
+        const float lw = 74.0f;
+        const float lh = lw * (float) logoImage.getHeight() / (float) logoImage.getWidth();
+        const float lx = 160.0f - lw * 0.5f;
+        const float ly = 148.0f;
+        g.setOpacity (0.94f);
+        g.drawImageWithin (logoImage, static_cast<int> (lx), static_cast<int> (ly),
+                           static_cast<int> (lw), static_cast<int> (lh),
+                           juce::RectanglePlacement::centred);
+        g.setOpacity (1.0f);
+    }
+
+    // Brillo dinámico del LED OL junto a DRIVE
+    drawLed (g, kOlLedCenter.x, kOlLedCenter.y, 6.2f, kAmberLed, displayOl);
+
+    drawDynamicVU (g);
+    drawDynamicRatioButtons (g);
+    drawDynamicModeToggle (g);
+    drawDynamicTopBar (g);
+    drawDynamicBottomBar (g);
+}
+
+void ADIDTubeAudioProcessorEditor::paintOverChildren (juce::Graphics& g)
+{
+    if (! showInfo) return;
+    const float scale = (float) getWidth() / (float) kBaseW;
+    juce::Graphics::ScopedSaveState ss (g);
+    g.addTransform (juce::AffineTransform::scale (scale));
+    drawInfoOverlay (g);
 }
