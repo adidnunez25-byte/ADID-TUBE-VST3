@@ -60,7 +60,8 @@ private:
     // 4 botones invisibles sobre los botones físicos RATIO
     juce::TextButton ratioBtns[4];
 
-    // Área clicable para palanca ACORD / VOZ / INST
+    // 3 botones directos clicables para ACORD / VOZ / INST (dentro de contentRoot)
+    juce::TextButton modeBtns[3];
     juce::Rectangle<float> modeHitArea;
 
     // Barra superior / inferior
