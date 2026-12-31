@@ -37,7 +37,7 @@ void CenturyKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
 {
     const float cx = (float) x + (float) width * 0.5f;
     const float cy = (float) y + (float) height * 0.5f;
-    const float d  = juce::jmin ((float) width, (float) height) * 0.94f;
+    const float d  = juce::jmin ((float) width, (float) height) * 0.99f;
     const float r  = d * 0.5f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
 
@@ -58,6 +58,10 @@ void CenturyKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
                             .scaled (d / srcW, d / srcH)
                             .rotated (angle)
                             .translated (cx, cy);
+        // FIX CRÍTICO: restablece opacidad al 100% antes de dibujar el sprite
+        // (en JUCE, drawImageTransformed hereda el alpha del último setColour)
+        g.setColour (juce::Colours::white);
+        g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
         g.drawImageTransformed (knobSprite, xf, false);
     }
@@ -280,8 +284,8 @@ void ADIDTubeAudioProcessorEditor::resized()
         ratioBtns[i].setBounds (rx + i * (rw + rgap), ry, rw, rh);
 
     // Controles nativos sobre barras superior e inferior
-    scaleBox.setBounds (juce::roundToInt (1094 * scale), juce::roundToInt (15 * scale),
-                        juce::roundToInt (92 * scale),   juce::roundToInt (32 * scale));
+    scaleBox.setBounds (juce::roundToInt (1076 * scale), juce::roundToInt (15 * scale),
+                        juce::roundToInt (108 * scale),  juce::roundToInt (32 * scale));
 
     bypassBtn.setBounds     (juce::roundToInt (14 * scale),   juce::roundToInt (694 * scale),
                              juce::roundToInt (150 * scale),  juce::roundToInt (54 * scale));
