@@ -43,6 +43,7 @@ private:
     void drawLed (juce::Graphics&, float cx, float cy, float r, juce::Colour base, float brightness);
     void drawTubeIcon (juce::Graphics&, float cx, float cy, float height, float driveGlow);
     void drawSoundwaveIcon (juce::Graphics&, float cx, float cy, float width, float activity);
+    void drawCompressionScope (juce::Graphics&, juce::Rectangle<float> frame);
     void drawInfoOverlay (juce::Graphics&);
     void savePresetToFile();
 
@@ -84,6 +85,12 @@ private:
     float displayGlow = 0.0f;
     float pulsePhase  = 0.0f;
     bool inInternalScaleUpdate = false;
+
+    // Historial para el visor de compresión en vivo (128 muestras visuales)
+    static constexpr int kScopePoints = 128;
+    float grHistory[kScopePoints]  = {};
+    float envHistory[kScopePoints] = {};
+    int scopeWriteIdx = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ADIDTubeAudioProcessorEditor)
 };
