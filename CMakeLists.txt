@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ADIDTUBE VERSION 1.0.0 LANGUAGES C CXX)
+project(ADIDTUBE VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,6 +34,8 @@ juce_add_plugin(ADIDTUBE
 juce_add_binary_data(ADIDTubeAssets
     SOURCES
         Resources/adid-logo-dark.png
+        Resources/faceplate-base.jpg
+        Resources/knob-century.png
 )
 
 juce_generate_juce_header(ADIDTUBE)
