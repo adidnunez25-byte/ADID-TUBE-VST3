@@ -843,8 +843,8 @@ void ADIDTubeAudioProcessorEditor::drawInfoOverlay (juce::Graphics& g)
     g.setColour (kOffWhite.withAlpha (0.85f));
     g.drawFittedText (
         juce::String::fromUTF8 ("Compresor de tubo Clase A con sobremuestreo 4x.\n"
-                                "Dise\xc3\xb1ado especialmente para acorde\xc3\xb3n t\xc3\xadpico, voces e instrumentos.\n\n"
-                                "Adid N\xc3\xba\xc3\xb1ez Custom DSP\n"
+                                "Dise" "\xc3\xb1" "ado especialmente para acorde" "\xc3\xb3" "n t" "\xc3\xad" "pico, voces e instrumentos.\n\n"
+                                "Adid N" "\xc3\xba" "\xc3\xb1" "ez Custom DSP\n"
                                 "(Haz clic en cualquier lugar para cerrar)"),
         360, 256, 400, 130, juce::Justification::centred, 6);
 }
