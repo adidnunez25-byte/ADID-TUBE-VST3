@@ -244,27 +244,27 @@ inline float ADIDTubeAudioProcessor::triodeSaturate (float x, float driveAmt) no
 {
     if (driveAmt <= 0.001f) return x;
 
-    // Ganancia pre-tubo con cuerpo real (1x a ~5.5x)
-    const float gain = 1.0f + driveAmt * 4.5f;
+    // Ganancia pre-tubo fuerte para saturación valvular real en pistas de -18 dBFS (1x a ~12.5x)
+    const float gain = 1.0f + driveAmt * 11.5f;
     const float u = x * gain;
 
-    // Asimetría sutil para generar 2.º armónico musical (calor de válvula)
-    const float bias = 0.16f * driveAmt;
+    // Asimetría pronunciada para armónicos pares cálidos (cuerpo de triodo Clase A)
+    const float bias = 0.22f * driveAmt;
     const float shifted = u + bias;
 
-    // Curva suave: semiciclo positivo un poco más redondo que el negativo
+    // Curva cálida: semiciclo positivo redondo, negativo más apretado
     const float shaped = (shifted >= 0.0f)
-        ? std::tanh (shifted * 0.90f) / 0.90f
-        : std::tanh (shifted * 1.22f) / 1.22f;
+        ? std::tanh (shifted * 0.92f) / 0.92f
+        : std::tanh (shifted * 1.32f) / 1.32f;
 
-    const float centered = shaped - std::tanh (bias * 0.90f) / 0.90f;
+    const float centered = shaped - std::tanh (bias * 0.92f) / 0.92f;
 
-    // Compensación de nivel musical (conserva pegada y presencia al subir DRIVE)
-    const float comp = 1.0f / (1.0f + driveAmt * 1.05f);
+    // Compensación musical: conserva volumen y densidad al empujar DRIVE
+    const float comp = 1.0f / (1.0f + driveAmt * 1.45f);
     const float wet  = centered * comp;
 
-    // Mezcla progresiva para mantener total naturalidad en niveles bajos de DRIVE
-    const float blend = juce::jlimit (0.0f, 1.0f, driveAmt * 1.35f);
+    // Mezcla progresiva hacia saturación de válvula
+    const float blend = juce::jlimit (0.0f, 1.0f, driveAmt * 1.50f);
     return x * (1.0f - blend) + wet * blend;
 }
 
