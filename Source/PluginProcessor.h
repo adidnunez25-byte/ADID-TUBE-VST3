@@ -71,8 +71,11 @@ private:
     // Bloqueador DC (HPF 18 Hz tras la saturación asimétrica de triodo)
     juce::dsp::IIR::Filter<float> dcBlockL, dcBlockR;
 
-    // Calidez sutil de transformador de salida
+    // Calidez sutil de transformador de salida + EQ tonal por modo (ACORD / VOZ / INST)
     juce::dsp::IIR::Filter<float> airShelfL, airShelfR;
+    juce::dsp::IIR::Filter<float> modeLowL,  modeLowR;
+    juce::dsp::IIR::Filter<float> modeMidL,  modeMidR;
+    juce::dsp::IIR::Filter<float> modeSubL,  modeSubR;
 
     // Envolvente híbrida estéreo enlazada (óptica / Vari-Mu)
     float fastEnvDb  = 0.0f;
