@@ -426,6 +426,35 @@ void ADIDTubeAudioProcessorEditor::drawTubeIcon (juce::Graphics& g, float cx, fl
     }
 }
 
+void ADIDTubeAudioProcessorEditor::drawSoundwaveIcon (juce::Graphics& g, float cx, float cy, float width, float activity)
+{
+    // Emblema minimalista de ondas sonoras en el mismo carbón mate del logo ADID
+    const juce::Colour ink { 0xff222220 };
+    const float act = juce::jlimit (0.0f, 1.0f, activity);
+    const int numBars = 15;
+    const float spacing = width / (float) (numBars - 1);
+    const float startX = cx - width * 0.5f;
+
+    // Forma base armónica simétrica (perfil elegante de onda de audio)
+    static constexpr float kEnv[15] = {
+        0.16f, 0.28f, 0.44f, 0.30f, 0.62f, 0.88f, 0.52f, 1.00f,
+        0.52f, 0.88f, 0.62f, 0.30f, 0.44f, 0.28f, 0.16f
+    };
+
+    for (int i = 0; i < numBars; ++i)
+    {
+        const float waveMod = 1.0f + act * 0.24f * std::sin (pulsePhase * 2.8f + (float) i * 0.65f);
+        const float barH = juce::jlimit (4.0f, 44.0f, 34.0f * kEnv[i] * waveMod);
+        const float bx = startX + (float) i * spacing;
+        g.setColour (i == 7 && act > 0.25f ? kGreenLed.interpolatedWith (ink, 0.55f) : ink);
+        g.drawLine (bx, cy - barH * 0.5f, bx, cy + barH * 0.5f, 2.2f);
+    }
+
+    // Fina línea horizontal de referencia estilo osciloscopio vintage
+    g.setColour (ink.withAlpha (0.35f));
+    g.drawLine (cx - width * 0.58f, cy, cx + width * 0.58f, cy, 1.0f);
+}
+
 void ADIDTubeAudioProcessorEditor::drawDynamicVU (juce::Graphics& g)
 {
     const float glow = displayGlow;
@@ -629,10 +658,14 @@ void ADIDTubeAudioProcessorEditor::paint (juce::Graphics& g)
         g.setOpacity (1.0f);
     }
 
-    // Símbolo de tubo minimalista (estilo WESTCOMP), mismo color carbón mate del logo, centrado sobre COMP
+    // Símbolo de tubo minimalista (estilo WESTCOMP), mismo color carbón mate del logo, centrado DEBAJO de DRIVE
     const float driveNorm = audioProcessor.apvts.getRawParameterValue ("drive")->load() / 10.0f;
     const float tubeGlow  = juce::jlimit (0.0f, 1.0f, driveNorm * 0.45f + displayOl * 0.55f);
-    drawTubeIcon (g, 434.0f, 182.0f, 62.0f, tubeGlow);
+    drawTubeIcon (g, 160.0f, 594.0f, 68.0f, tubeGlow);
+
+    // Emblema de ondas sonoras minimalista sobre COMP (mismo tono carbón mate del logo ADID)
+    const float waveAct = juce::jlimit (0.0f, 1.0f, displayGlow * 0.8f + displayOl * 0.4f);
+    drawSoundwaveIcon (g, 434.0f, 184.0f, 92.0f, waveAct);
 
     // Brillo dinámico del LED OL junto a DRIVE
     drawLed (g, kOlLedCenter.x, kOlLedCenter.y, 6.2f, kAmberLed, displayOl);
