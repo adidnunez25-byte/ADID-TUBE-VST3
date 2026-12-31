@@ -180,6 +180,9 @@ void ADIDTubeAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
     scFilterL.reset(); scFilterR.reset();
     dcBlockL.reset();  dcBlockR.reset();
     airShelfL.reset(); airShelfR.reset();
+    modeLowL.reset();  modeLowR.reset();
+    modeMidL.reset();  modeMidR.reset();
+    modeSubL.reset();  modeSubR.reset();
     lastMode = -1;
 
     // Bloqueador DC en 18 Hz
@@ -187,11 +190,9 @@ void ADIDTubeAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
     dcBlockL.coefficients = dcCoeffs;
     dcBlockR.coefficients = dcCoeffs;
 
-    // Brillo de transformador muy sutil (+0.45 dB @ 11 kHz)
-    auto airCoeffs = juce::dsp::IIR::Coefficients<float>::makeHighShelf (
-        currentSampleRate, 11000.0f, 0.707f, juce::Decibels::decibelsToGain (0.45f));
-    airShelfL.coefficients = airCoeffs;
-    airShelfR.coefficients = airCoeffs;
+    auto subCoeffs = juce::dsp::IIR::Coefficients<float>::makeHighPass (currentSampleRate, 55.0f, 0.707f);
+    modeSubL.coefficients = subCoeffs;
+    modeSubR.coefficients = subCoeffs;
 
     fastEnvDb = 0.0f;
     slowEnvDb = 0.0f;
@@ -233,10 +234,48 @@ void ADIDTubeAudioProcessor::updateSidechainFilter (int modeIndex)
     if (m == lastMode) return;
     lastMode = m;
 
-    auto coeffs = juce::dsp::IIR::Coefficients<float>::makeHighPass (
+    auto scCoeffs = juce::dsp::IIR::Coefficients<float>::makeHighPass (
         currentSampleRate, kModeScFreq[m], 0.707f);
-    scFilterL.coefficients = coeffs;
-    scFilterR.coefficients = coeffs;
+    scFilterL.coefficients = scCoeffs;
+    scFilterR.coefficients = scCoeffs;
+
+    // Curvas de ecualización tímbrica claramente diferenciadas por modo
+    if (m == 0) // ACORD: cuerpo del fuelle + corte de lengüeta + aire sedoso
+    {
+        auto lowC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
+            currentSampleRate, 360.0f, 0.90f, juce::Decibels::decibelsToGain (2.2f));
+        auto midC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
+            currentSampleRate, 2800.0f, 1.10f, juce::Decibels::decibelsToGain (2.8f));
+        auto airC = juce::dsp::IIR::Coefficients<float>::makeHighShelf (
+            currentSampleRate, 9500.0f, 0.707f, juce::Decibels::decibelsToGain (1.6f));
+        modeLowL.coefficients = lowC; modeLowR.coefficients = lowC;
+        modeMidL.coefficients = midC; modeMidR.coefficients = midC;
+        airShelfL.coefficients = airC; airShelfR.coefficients = airC;
+    }
+    else if (m == 1) // VOZ: limpia el cajón (-2.5 dB @ 280 Hz) + presencia al frente + aire valvular
+    {
+        auto lowC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
+            currentSampleRate, 280.0f, 1.20f, juce::Decibels::decibelsToGain (-2.5f));
+        auto midC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
+            currentSampleRate, 3800.0f, 1.00f, juce::Decibels::decibelsToGain (3.4f));
+        auto airC = juce::dsp::IIR::Coefficients<float>::makeHighShelf (
+            currentSampleRate, 11000.0f, 0.707f, juce::Decibels::decibelsToGain (2.4f));
+        modeLowL.coefficients = lowC; modeLowR.coefficients = lowC;
+        modeMidL.coefficients = midC; modeMidR.coefficients = midC;
+        airShelfL.coefficients = airC; airShelfR.coefficients = airC;
+    }
+    else // INST: respuesta abierta, balanceada y brillante
+    {
+        auto lowC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
+            currentSampleRate, 180.0f, 0.80f, juce::Decibels::decibelsToGain (0.8f));
+        auto midC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
+            currentSampleRate, 3200.0f, 1.00f, juce::Decibels::decibelsToGain (0.0f));
+        auto airC = juce::dsp::IIR::Coefficients<float>::makeHighShelf (
+            currentSampleRate, 10500.0f, 0.707f, juce::Decibels::decibelsToGain (1.2f));
+        modeLowL.coefficients = lowC; modeLowR.coefficients = lowC;
+        modeMidL.coefficients = midC; modeMidR.coefficients = midC;
+        airShelfL.coefficients = airC; airShelfR.coefficients = airC;
+    }
 }
 
 // Transferencia asimétrica de triodo Clase A (armónicos pares cálidos + sutil 3.er armónico)
@@ -435,6 +474,10 @@ void ADIDTubeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         {
             float wet = buffer.getSample (ch, i);
             wet = (ch == 0) ? dcBlockL.processSample (wet) : dcBlockR.processSample (wet);
+            if (modeIdx == 0)
+                wet = (ch == 0) ? modeSubL.processSample (wet) : modeSubR.processSample (wet);
+            wet = (ch == 0) ? modeLowL.processSample (wet)  : modeLowR.processSample (wet);
+            wet = (ch == 0) ? modeMidL.processSample (wet)  : modeMidR.processSample (wet);
             wet = (ch == 0) ? airShelfL.processSample (wet) : airShelfR.processSample (wet);
             wet = softLimitSample (wet * outGain);
 
