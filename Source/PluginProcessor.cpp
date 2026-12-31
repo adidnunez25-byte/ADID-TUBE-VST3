@@ -244,27 +244,27 @@ inline float ADIDTubeAudioProcessor::triodeSaturate (float x, float driveAmt) no
 {
     if (driveAmt <= 0.001f) return x;
 
-    // Ganancia pre-tubo suave (1x a ~4.2x)
-    const float gain = 1.0f + driveAmt * 3.2f;
+    // Ganancia pre-tubo con cuerpo real (1x a ~5.5x)
+    const float gain = 1.0f + driveAmt * 4.5f;
     const float u = x * gain;
 
     // Asimetría sutil para generar 2.º armónico musical (calor de válvula)
-    const float bias = 0.14f * driveAmt;
+    const float bias = 0.16f * driveAmt;
     const float shifted = u + bias;
 
     // Curva suave: semiciclo positivo un poco más redondo que el negativo
     const float shaped = (shifted >= 0.0f)
-        ? std::tanh (shifted * 0.92f) / 0.92f
-        : std::tanh (shifted * 1.18f) / 1.18f;
+        ? std::tanh (shifted * 0.90f) / 0.90f
+        : std::tanh (shifted * 1.22f) / 1.22f;
 
-    const float centered = shaped - std::tanh (bias * 0.92f) / 0.92f;
+    const float centered = shaped - std::tanh (bias * 0.90f) / 0.90f;
 
-    // Compensación de nivel para evitar saltos bruscos de volumen
-    const float comp = 1.0f / (1.0f + driveAmt * 1.85f);
+    // Compensación de nivel musical (conserva pegada y presencia al subir DRIVE)
+    const float comp = 1.0f / (1.0f + driveAmt * 1.05f);
     const float wet  = centered * comp;
 
     // Mezcla progresiva para mantener total naturalidad en niveles bajos de DRIVE
-    const float blend = juce::jlimit (0.0f, 1.0f, driveAmt * 1.15f);
+    const float blend = juce::jlimit (0.0f, 1.0f, driveAmt * 1.35f);
     return x * (1.0f - blend) + wet * blend;
 }
 
@@ -338,20 +338,25 @@ void ADIDTubeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         float r = (numChannels > 1) ? buffer.getSample (1, i) : l;
         maxInPeak = juce::jmax (maxInPeak, juce::jmax (std::abs (l), std::abs (r)));
 
-        // Sidechain HPF (evita que los graves bombeen el acordeón o la voz)
-        const float scL = scFilterL.processSample (l);
-        const float scR = (numChannels > 1) ? scFilterR.processSample (r) : scL;
+        // DRIVE empuja la señal antes del detector (comportamiento real de compresor de tubo)
+        const float preDriveGain = juce::Decibels::decibelsToGain (d * 14.0f);
+        const float dl = l * preDriveGain;
+        const float dr = r * preDriveGain;
 
-        // Detector híbrido RMS + Pico estéreo enlazado
+        // Sidechain HPF (evita que los graves bombeen el acordeón o la voz)
+        const float scL = scFilterL.processSample (dl);
+        const float scR = (numChannels > 1) ? scFilterR.processSample (dr) : scL;
+
+        // Detector híbrido RMS + Pico estéreo enlazado (sensible y musical en niveles reales de mezcla)
         const float monoPeak = juce::jmax (std::abs (scL), std::abs (scR));
         rmsState = rmsCoeff * rmsState + (1.0f - rmsCoeff) * (0.5f * (scL * scL + scR * scR));
         const float rmsAmp = std::sqrt (rmsState + 1e-12f);
-        const float detAmp = 0.62f * monoPeak + 0.38f * rmsAmp * 1.414f;
+        const float detAmp = 0.65f * monoPeak + 0.35f * rmsAmp * 1.414f;
         const float detDb  = juce::Decibels::gainToDecibels (detAmp + 1e-7f);
 
-        // Perilla COMP baja el umbral de -2 dB hasta -34 dB
+        // Perilla COMP baja el umbral de 0 dB hasta -48 dB (agarra fuerte en pistas reales de acordeón/voz)
         const float cNorm = compSmoothed.getNextValue();
-        const float threshDb = -2.0f - cNorm * 32.0f;
+        const float threshDb = -0.5f - cNorm * 47.5f;
         const float overDb = detDb - threshDb;
 
         // Soft knee progresivo estilo óptico / Vari-Mu
@@ -369,7 +374,7 @@ void ADIDTubeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
             }
         }
         // Si COMP está casi en cero, evita compresión no deseada
-        targetGrDb *= juce::jlimit (0.0f, 1.0f, cNorm * 6.0f);
+        targetGrDb *= juce::jlimit (0.0f, 1.0f, cNorm * 8.0f);
 
         // Envolvente rápida + memoria óptica suave (program-dependent)
         if (targetGrDb > fastEnvDb)
@@ -382,21 +387,24 @@ void ADIDTubeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         else
             slowEnvDb = slowRelCoeff * slowEnvDb + (1.0f - slowRelCoeff) * targetGrDb;
 
-        const float totalGrDb = juce::jlimit (0.0f, 24.0f, 0.72f * fastEnvDb + 0.28f * slowEnvDb);
+        const float totalGrDb = juce::jlimit (0.0f, 24.0f, 0.78f * fastEnvDb + 0.22f * slowEnvDb);
         const float compGain  = juce::Decibels::decibelsToGain (-totalGrDb);
 
-        // Empuje de entrada sutil hacia el tubo
-        const float tubeInGain = 1.0f + d * 0.35f;
-        l = l * compGain * tubeInGain;
-        r = r * compGain * tubeInGain;
+        // Makeup interno suave para que al comprimir no se hunda el volumen
+        const float autoMakeup = juce::Decibels::decibelsToGain (totalGrDb * 0.35f);
+        l = l * compGain * autoMakeup;
+        r = r * compGain * autoMakeup;
 
         buffer.setSample (0, i, l);
         if (numChannels > 1) buffer.setSample (1, i, r);
 
-        // Métricas para VU y LED OL
+        // Métricas para VU y bombillo ámbar OL (reactivo en niveles reales de estudio -24 a 0 dBFS)
         maxGrDbBlock = juce::jmax (maxGrDbBlock, totalGrDb);
-        const float olCandidate = juce::jmax (std::abs (l), std::abs (r)) * (0.65f + d * 0.85f);
-        maxOlBlock = juce::jmax (maxOlBlock, juce::jlimit (0.0f, 1.0f, (olCandidate - 0.55f) * 2.2f));
+        const float preDb = juce::Decibels::gainToDecibels (monoPeak + 1e-6f);
+        const float olFromSignal = juce::jlimit (0.0f, 1.0f, (preDb + 26.0f) / 20.0f);
+        const float olFromGr     = juce::jlimit (0.0f, 1.0f, totalGrDb / 8.0f);
+        const float olCandidate  = juce::jmax (olFromSignal * (0.45f + d * 0.85f), olFromGr);
+        maxOlBlock = juce::jmax (maxOlBlock, juce::jlimit (0.0f, 1.0f, olCandidate));
     }
 
     // Etapa de saturación de tubo con sobremuestreo 4x (cero aliasing)
