@@ -278,32 +278,33 @@ void ADIDTubeAudioProcessor::updateSidechainFilter (int modeIndex)
     }
 }
 
-// Transferencia asimétrica de triodo Clase A (armónicos pares cálidos + sutil 3.er armónico)
+// Transferencia de doble etapa de tubo Clase A (armónicos pares cálidos + saturación real audible)
 inline float ADIDTubeAudioProcessor::triodeSaturate (float x, float driveAmt) noexcept
 {
-    if (driveAmt <= 0.001f) return x;
+    if (driveAmt <= 0.005f) return x;
 
-    // Ganancia pre-tubo fuerte para saturación valvular real en pistas de -18 dBFS (1x a ~12.5x)
-    const float gain = 1.0f + driveAmt * 11.5f;
-    const float u = x * gain;
+    // Empuje exponencial real (0 dB hasta +32 dB en DRIVE=10) para que pistas de -18 dBFS saturen de verdad
+    const float driveDb = driveAmt * driveAmt * 18.0f + driveAmt * 14.0f;
+    const float gain    = juce::Decibels::decibelsToGain (driveDb);
+    const float u       = x * gain;
 
-    // Asimetría pronunciada para armónicos pares cálidos (cuerpo de triodo Clase A)
-    const float bias = 0.22f * driveAmt;
-    const float shifted = u + bias;
+    // Etapa 1: Triodo asimétrico (2.º armónico cálido que engorda acordeón y voz)
+    const float bias    = 0.28f * driveAmt;
+    const float s1in    = u + bias;
+    const float s1      = (s1in >= 0.0f)
+        ? std::tanh (s1in * 1.05f)
+        : (std::tanh (s1in * 1.48f) * 0.88f);
+    const float s1c     = s1 - std::tanh (bias * 1.05f);
 
-    // Curva cálida: semiciclo positivo redondo, negativo más apretado
-    const float shaped = (shifted >= 0.0f)
-        ? std::tanh (shifted * 0.92f) / 0.92f
-        : std::tanh (shifted * 1.32f) / 1.32f;
+    // Etapa 2: Calor de transformador / pentodo (color y mordida musical al pasar de DRIVE 5)
+    const float stage2Drive = 1.0f + driveAmt * 2.2f;
+    const float s2 = (2.0f / juce::MathConstants<float>::pi) * std::atan (s1c * stage2Drive);
 
-    const float centered = shaped - std::tanh (bias * 0.92f) / 0.92f;
+    // Compensación calibrada: conserva cuerpo real y un sutil empuje analógico (+0 a +2.5 dB)
+    const float wet = s2 * (0.42f + 0.16f * driveAmt);
 
-    // Compensación musical: conserva volumen y densidad al empujar DRIVE
-    const float comp = 1.0f / (1.0f + driveAmt * 1.45f);
-    const float wet  = centered * comp;
-
-    // Mezcla progresiva hacia saturación de válvula
-    const float blend = juce::jlimit (0.0f, 1.0f, driveAmt * 1.50f);
+    // Mezcla suave en valores bajos, 100% carácter de tubo desde DRIVE 4+
+    const float blend = juce::jlimit (0.0f, 1.0f, driveAmt * 1.85f);
     return x * (1.0f - blend) + wet * blend;
 }
 
