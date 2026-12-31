@@ -198,7 +198,12 @@ ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcess
     setResizeLimits (static_cast<int> (kBaseW * 0.65), static_cast<int> (kBaseH * 0.65),
                      static_cast<int> (kBaseW * 2.00), static_cast<int> (kBaseH * 2.00));
 
-    updateScale (audioProcessor.savedScalePercent);
+    // Siempre abre al 100% por defecto (sin heredar 75% de instancias previas)
+    audioProcessor.savedScalePercent = 100;
+    inInternalScaleUpdate = true;
+    scaleBox.setSelectedId (100, juce::dontSendNotification);
+    inInternalScaleUpdate = false;
+    updateScale (100);
     startTimerHz (40);
 }
 
@@ -240,13 +245,6 @@ void ADIDTubeAudioProcessorEditor::timerCallback()
     displayGrDb += (targetGr - displayGrDb) * 0.30f;
     displayOl   += (targetOl - displayOl) * 0.35f;
     displayGlow += (targetGlow - displayGlow) * 0.30f;
-
-    // Actualiza historial del visor de compresión en vivo
-    const float inDbNow = audioProcessor.inputPeakDb.load();
-    const float envNorm = juce::jlimit (0.0f, 1.0f, (inDbNow + 54.0f) / 54.0f);
-    grHistory[scopeWriteIdx]  = displayGrDb;
-    envHistory[scopeWriteIdx] = envNorm;
-    scopeWriteIdx = (scopeWriteIdx + 1) % kScopePoints;
 
     pulsePhase += 0.24f;
     if (pulsePhase > juce::MathConstants<float>::twoPi)
@@ -462,83 +460,6 @@ void ADIDTubeAudioProcessorEditor::drawSoundwaveIcon (juce::Graphics& g, float c
     g.drawLine (cx - width * 0.58f, cy, cx + width * 0.58f, cy, 1.0f);
 }
 
-void ADIDTubeAudioProcessorEditor::drawCompressionScope (juce::Graphics& g, juce::Rectangle<float> frame)
-{
-    // Sombra suave y marco carbón mate haciendo juego exacto con el vúmetro VU
-    g.setColour (juce::Colours::black.withAlpha (0.24f));
-    g.fillRoundedRectangle (frame.translated (2.5f, 3.0f), 6.0f);
-
-    juce::ColourGradient bezel (juce::Colour (0xff2b2d30), frame.getX(), frame.getY(),
-                                juce::Colour (0xff161718), frame.getX(), frame.getBottom(), false);
-    g.setGradientFill (bezel);
-    g.fillRoundedRectangle (frame, 6.0f);
-    g.setColour (juce::Colour (0xff3c3f42));
-    g.drawRoundedRectangle (frame.reduced (0.5f), 6.0f, 1.0f);
-
-    // Área interior oscura estilo osciloscopio vintage
-    const auto screen = frame.reduced (6.0f, 6.0f);
-    g.setColour (juce::Colour (0xff121413));
-    g.fillRoundedRectangle (screen, 3.0f);
-
-    // Cuadrícula sutil de referencia (0 dB, -6, -12, -18 dB)
-    g.setColour (kOffWhite.withAlpha (0.10f));
-    for (int row = 1; row <= 3; ++row)
-    {
-        const float gy = screen.getY() + screen.getHeight() * ((float) row / 4.0f);
-        g.drawHorizontalLine (static_cast<int> (gy), screen.getX(), screen.getRight());
-    }
-
-    // Silueta de señal de entrada (crema translúcido al fondo)
-    juce::Path envPath;
-    juce::Path grLine;
-    juce::Path grFill;
-
-    const float dx = screen.getWidth() / (float) (kScopePoints - 1);
-    envPath.startNewSubPath (screen.getX(), screen.getBottom());
-    grFill.startNewSubPath (screen.getX(), screen.getY());
-
-    for (int i = 0; i < kScopePoints; ++i)
-    {
-        const int idx = (scopeWriteIdx + i) % kScopePoints;
-        const float px = screen.getX() + (float) i * dx;
-
-        const float envY = screen.getBottom() - envHistory[idx] * screen.getHeight() * 0.90f;
-        envPath.lineTo (px, envY);
-
-        const float grNorm = juce::jlimit (0.0f, 1.0f, grHistory[idx] / 20.0f);
-        const float grY = screen.getY() + grNorm * screen.getHeight() * 0.94f;
-        if (i == 0) grLine.startNewSubPath (px, grY);
-        else        grLine.lineTo (px, grY);
-        grFill.lineTo (px, grY);
-    }
-
-    envPath.lineTo (screen.getRight(), screen.getBottom());
-    envPath.closeSubPath();
-    g.setColour (kOffWhite.withAlpha (0.13f));
-    g.fillPath (envPath);
-
-    grFill.lineTo (screen.getRight(), screen.getY());
-    grFill.closeSubPath();
-
-    const juce::Colour traceCol = (displayGrDb > 12.0f) ? kRedArc : (displayGrDb > 7.0f ? kAmberLed : kGreenLed);
-    juce::ColourGradient fillGrad (traceCol.withAlpha (0.40f), screen.getCentreX(), screen.getY(),
-                                   traceCol.withAlpha (0.05f), screen.getCentreX(), screen.getBottom(), false);
-    g.setGradientFill (fillGrad);
-    g.fillPath (grFill);
-
-    g.setColour (traceCol);
-    g.strokePath (grLine, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-    // Etiqueta discreta
-    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
-    g.setColour (kOffWhite.withAlpha (0.52f));
-    g.drawText ("GR LIVE", static_cast<int> (screen.getX() + 5), static_cast<int> (screen.getBottom() - 13), 58, 12,
-                juce::Justification::left, false);
-    g.setColour (traceCol.withAlpha (0.85f));
-    g.drawText (juce::String (-displayGrDb, 1) + " dB", static_cast<int> (screen.getRight() - 56),
-                static_cast<int> (screen.getBottom() - 13), 51, 12, juce::Justification::right, false);
-}
-
 void ADIDTubeAudioProcessorEditor::drawDynamicVU (juce::Graphics& g)
 {
     const float glow = displayGlow;
@@ -705,7 +626,7 @@ void ADIDTubeAudioProcessorEditor::drawInfoOverlay (juce::Graphics& g)
 
     g.setFont (juce::FontOptions (25.0f, juce::Font::bold));
     g.setColour (kOffWhite);
-    g.drawText ("ADID TUBE v3.0", 442, 268, 460, 36, juce::Justification::centred, false);
+    g.drawText ("ADID TUBE v3.1", 442, 268, 460, 36, juce::Justification::centred, false);
 
     g.setFont (juce::FontOptions (16.0f, juce::Font::plain));
     g.setColour (kOffWhite.withAlpha (0.86f));
@@ -750,9 +671,6 @@ void ADIDTubeAudioProcessorEditor::paint (juce::Graphics& g)
     // Emblema de ondas sonoras minimalista sobre COMP (mismo tono carbón mate del logo ADID)
     const float waveAct = juce::jlimit (0.0f, 1.0f, displayGlow * 0.8f + displayOl * 0.4f);
     drawSoundwaveIcon (g, 434.0f, 184.0f, 92.0f, waveAct);
-
-    // Visor de compresión en vivo (debajo de COMP, marco carbón mate haciendo juego con el vúmetro)
-    drawCompressionScope (g, { 340.0f, 550.0f, 188.0f, 88.0f });
 
     // Brillo dinámico del LED OL junto a DRIVE
     drawLed (g, kOlLedCenter.x, kOlLedCenter.y, 6.2f, kAmberLed, displayOl);
