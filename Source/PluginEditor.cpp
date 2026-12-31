@@ -38,17 +38,7 @@ void CenturyKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
     const float cx = (float) x + (float) width * 0.5f;
     const float cy = (float) y + (float) height * 0.5f;
     const float d  = juce::jmin ((float) width, (float) height) * 0.99f;
-    const float r  = d * 0.5f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
-
-    // Sombra suave 3D hacia abajo-derecha fiel al hardware UA Century
-    for (int i = 4; i >= 1; --i)
-    {
-        const float off = (float) i * 2.1f;
-        const float sr  = r * (0.96f + (float) i * 0.02f);
-        g.setColour (juce::Colours::black.withAlpha (0.12f));
-        g.fillEllipse (cx - sr + off * 0.85f, cy - sr + off * 1.15f, sr * 2.0f, sr * 2.0f);
-    }
 
     if (knobSprite.isValid())
     {
@@ -58,8 +48,7 @@ void CenturyKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
                             .scaled (d / srcW, d / srcH)
                             .rotated (angle)
                             .translated (cx, cy);
-        // FIX CRÍTICO: restablece opacidad al 100% antes de dibujar el sprite
-        // (en JUCE, drawImageTransformed hereda el alpha del último setColour)
+        // Opacidad 100% limpia y sin círculos de sombra detrás de las estrías
         g.setColour (juce::Colours::white);
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
@@ -67,6 +56,7 @@ void CenturyKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
     }
     else
     {
+        const float r = d * 0.5f;
         g.setColour (juce::Colour (0xff1d1e20));
         g.fillEllipse (cx - r, cy - r, d, d);
     }
