@@ -41,6 +41,7 @@ private:
     void drawDynamicTopBar (juce::Graphics&);
     void drawDynamicBottomBar (juce::Graphics&);
     void drawLed (juce::Graphics&, float cx, float cy, float r, juce::Colour base, float brightness);
+    void drawTubeIcon (juce::Graphics&, float cx, float cy, float height, float driveGlow);
     void drawInfoOverlay (juce::Graphics&);
     void savePresetToFile();
 
