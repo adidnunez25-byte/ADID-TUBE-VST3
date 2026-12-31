@@ -370,6 +370,62 @@ void ADIDTubeAudioProcessorEditor::drawLed (juce::Graphics& g, float cx, float c
     g.fillEllipse (cx - r * 0.42f, cy - r * 0.48f, r * 0.52f, r * 0.36f);
 }
 
+void ADIDTubeAudioProcessorEditor::drawTubeIcon (juce::Graphics& g, float cx, float cy, float height, float driveGlow)
+{
+    // Símbolo minimalista de válvula/tubo estilo WESTCOMP en el mismo carbón mate del logo ADID
+    const juce::Colour ink { 0xff222220 };
+    const float w = height * 0.42f;
+    const float top = cy - height * 0.5f;
+    const float bot = cy + height * 0.5f;
+    const float bodyBot = bot - height * 0.16f;
+    const float domeR = w * 0.5f;
+
+    // Resplandor cálido muy sutil del filamento según DRIVE + señal
+    const float glow = juce::jlimit (0.0f, 1.0f, driveGlow);
+    if (glow > 0.05f)
+    {
+        g.setColour (kAmberLed.withAlpha (0.20f * glow));
+        g.fillEllipse (cx - w * 0.46f, cy - height * 0.24f, w * 0.92f, height * 0.42f);
+    }
+
+    // Silueta del cristal del tubo
+    juce::Path bulb;
+    bulb.startNewSubPath (cx - domeR, bodyBot);
+    bulb.lineTo (cx - domeR, top + domeR);
+    bulb.addArc (cx - domeR, top, w, w, -juce::MathConstants<float>::halfPi, juce::MathConstants<float>::halfPi, false);
+    bulb.lineTo (cx + domeR, bodyBot);
+    bulb.closeSubPath();
+
+    g.setColour (ink);
+    g.strokePath (bulb, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // Base del bulbo
+    g.drawLine (cx - domeR - 1.5f, bodyBot, cx + domeR + 1.5f, bodyBot, 1.9f);
+
+    // Estructura interna (placas, rejillas y micas)
+    const float pTop = top + height * 0.24f;
+    const float pBot = bodyBot - height * 0.10f;
+    g.drawLine (cx - w * 0.30f, pTop, cx + w * 0.30f, pTop, 1.3f);
+    g.drawLine (cx - w * 0.30f, pBot, cx + w * 0.30f, pBot, 1.3f);
+
+    // Dos líneas verticales internas + línea punteada central (exacto al tubo de WESTCOMP)
+    g.drawLine (cx - w * 0.16f, pTop + 2.0f, cx - w * 0.16f, pBot - 2.0f, 1.25f);
+    g.drawLine (cx + w * 0.16f, pTop + 2.0f, cx + w * 0.16f, pBot - 2.0f, 1.25f);
+
+    // Filamento central punteado (brilla suave en ámbar al subir DRIVE)
+    g.setColour (glow > 0.08f ? kAmberLed.interpolatedWith (ink, 0.30f * (1.0f - glow)) : ink);
+    for (float dy = pTop + 4.0f; dy < pBot - 3.0f; dy += 4.5f)
+        g.drawLine (cx, dy, cx, juce::jmin (dy + 2.2f, pBot - 3.0f), 1.4f);
+
+    // 5 pines metálicos inferiores
+    g.setColour (ink);
+    for (int i = -2; i <= 2; ++i)
+    {
+        const float px = cx + (float) i * (w * 0.16f);
+        g.drawLine (px, bodyBot, px, bot, 1.4f);
+    }
+}
+
 void ADIDTubeAudioProcessorEditor::drawDynamicVU (juce::Graphics& g)
 {
     const float glow = displayGlow;
@@ -572,6 +628,11 @@ void ADIDTubeAudioProcessorEditor::paint (juce::Graphics& g)
                            juce::RectanglePlacement::centred);
         g.setOpacity (1.0f);
     }
+
+    // Símbolo de tubo minimalista (estilo WESTCOMP), mismo color carbón mate del logo, centrado sobre COMP
+    const float driveNorm = audioProcessor.apvts.getRawParameterValue ("drive")->load() / 10.0f;
+    const float tubeGlow  = juce::jlimit (0.0f, 1.0f, driveNorm * 0.45f + displayOl * 0.55f);
+    drawTubeIcon (g, 434.0f, 182.0f, 62.0f, tubeGlow);
 
     // Brillo dinámico del LED OL junto a DRIVE
     drawLed (g, kOlLedCenter.x, kOlLedCenter.y, 6.2f, kAmberLed, displayOl);
