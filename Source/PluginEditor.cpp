@@ -109,6 +109,22 @@ ADIDTubeAudioProcessorEditor::ADIDTubeAudioProcessorEditor (ADIDTubeAudioProcess
         contentRoot.addAndMakeVisible (ratioBtns[i]);
     }
 
+    // 3 botones clicables directos para ACORD / VOZ / INST (encima de contentRoot para recibir clics)
+    static constexpr const char* kModeNames[3] = { "ACORD", "VOZ", "INST" };
+    for (int i = 0; i < 3; ++i)
+    {
+        modeBtns[i].setButtonText (kModeNames[i]);
+        modeBtns[i].setAlpha (0.0f);
+        modeBtns[i].setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        modeBtns[i].onClick = [this, i]
+        {
+            if (auto* param = audioProcessor.apvts.getParameter ("mode"))
+                param->setValueNotifyingHost (param->convertTo0to1 ((float) i));
+            repaint();
+        };
+        contentRoot.addAndMakeVisible (modeBtns[i]);
+    }
+
     modeHitArea = kModeArea;
 
     // Selector de escala en la barra superior: 75% .. 200%
@@ -273,6 +289,11 @@ void ADIDTubeAudioProcessorEditor::resized()
     for (int i = 0; i < 4; ++i)
         ratioBtns[i].setBounds (rx + i * (rw + rgap), ry, rw, rh);
 
+    // 3 botones directos clicables: ACORD (izq), VOZ (centro/arriba), INST (der)
+    modeBtns[0].setBounds (1055, 570, 76, 54); // ACORD
+    modeBtns[1].setBounds (1131, 550, 72, 74); // VOZ
+    modeBtns[2].setBounds (1203, 570, 76, 54); // INST
+
     // Controles nativos sobre barras superior e inferior
     scaleBox.setBounds (juce::roundToInt (1076 * scale), juce::roundToInt (15 * scale),
                         juce::roundToInt (108 * scale),  juce::roundToInt (32 * scale));
@@ -436,29 +457,34 @@ void ADIDTubeAudioProcessorEditor::drawDynamicRatioButtons (juce::Graphics& g)
 void ADIDTubeAudioProcessorEditor::drawDynamicModeToggle (juce::Graphics& g)
 {
     const int modeIdx = juce::jlimit (0, 2, static_cast<int> (audioProcessor.apvts.getRawParameterValue ("mode")->load()));
-    if (modeIdx == 0) return; // En ACORD se muestra exactamente la palanca metálica real de la imagen base
+    if (modeIdx != 0)
+    {
+        // Para VOZ y INST reposicionamos la palanca metálica fotorrealista limpiamente
+        const float slotCx = 1167.0f;
+        const float slotCy = 594.0f;
+        const juce::Rectangle<float> slot (slotCx - 35.0f, slotCy - 12.0f, 70.0f, 24.0f);
 
-    // Para VOZ y INST reposicionamos la palanca metálica fotorrealista limpiamente
-    const float slotCx = 1167.0f;
-    const float slotCy = 594.0f;
-    const juce::Rectangle<float> slot (slotCx - 35.0f, slotCy - 12.0f, 70.0f, 24.0f);
+        g.setColour (juce::Colour (0xff1b1c1e));
+        g.fillRoundedRectangle (slot, 12.0f);
+        g.setColour (juce::Colour (0xff484a4d));
+        g.drawRoundedRectangle (slot, 12.0f, 1.2f);
 
-    g.setColour (juce::Colour (0xff1b1c1e));
-    g.fillRoundedRectangle (slot, 12.0f);
-    g.setColour (juce::Colour (0xff484a4d));
-    g.drawRoundedRectangle (slot, 12.0f, 1.2f);
+        const float hx = (modeIdx == 1) ? slotCx : (slotCx + 18.0f);
+        const float hy = slotCy;
 
-    const float hx = (modeIdx == 1) ? slotCx : (slotCx + 18.0f);
-    const float hy = slotCy;
+        g.setColour (juce::Colours::black.withAlpha (0.40f));
+        g.fillEllipse (hx - 10.0f, hy - 8.5f, 22.0f, 22.0f);
+        juce::ColourGradient chrome (juce::Colour (0xfff6f6f4), hx - 7.0f, hy - 7.0f,
+                                     juce::Colour (0xff56595e), hx + 8.0f, hy + 8.0f, false);
+        g.setGradientFill (chrome);
+        g.fillEllipse (hx - 10.5f, hy - 10.5f, 21.0f, 21.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.60f));
+        g.fillEllipse (hx - 5.0f, hy - 6.0f, 7.0f, 4.5f);
+    }
 
-    g.setColour (juce::Colours::black.withAlpha (0.40f));
-    g.fillEllipse (hx - 10.0f, hy - 8.5f, 22.0f, 22.0f);
-    juce::ColourGradient chrome (juce::Colour (0xfff6f6f4), hx - 7.0f, hy - 7.0f,
-                                 juce::Colour (0xff56595e), hx + 8.0f, hy + 8.0f, false);
-    g.setGradientFill (chrome);
-    g.fillEllipse (hx - 10.5f, hy - 10.5f, 21.0f, 21.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.60f));
-    g.fillEllipse (hx - 5.0f, hy - 6.0f, 7.0f, 4.5f);
+    // Punto LED verde sutil indicador del modo activo
+    const float ledPts[3][2] = { { 1094.0f, 616.0f }, { 1167.0f, 558.0f }, { 1236.0f, 616.0f } };
+    drawLed (g, ledPts[modeIdx][0], ledPts[modeIdx][1], 3.2f, kGreenLed, 1.0f);
 }
 
 void ADIDTubeAudioProcessorEditor::drawDynamicTopBar (juce::Graphics& g)
