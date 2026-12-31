@@ -374,8 +374,8 @@ void ADIDTubeAudioProcessorEditor::drawDynamicVU (juce::Graphics& g)
         const float pivX = kVuDialRect.getCentreX();
         const float pivY = kVuDialRect.getBottom() + 48.0f;
         const float needleLen = kVuDialRect.getHeight() + 26.0f;
-        const float a0   = -0.62f; // 0 dB
-        const float aMax =  0.62f; // -20 dB
+        const float a0   = -0.692f; // 0 dB exacto (primera línea medida sobre el dial)
+        const float aMax =  0.696f; // -20 dB exacto (última línea del arco rojo)
         const float grNorm = juce::jlimit (0.0f, 1.0f, displayGrDb / 20.0f);
         const float nAngle = a0 + grNorm * (aMax - a0);
 
